@@ -1,20 +1,56 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SqliteEventRepository } from './repositories/SqliteEventRepository.js';
+import { SqliteUserRepository } from './repositories/SqliteUserRepository.js';
+import { SqliteBookingRepository } from './repositories/SqliteBookingRepository.js';
+import { EventService } from './services/EventService.js';
+import { AuthService } from './services/AuthService.js';
+import { BookingService } from './services/BookingService.js';
+import { EventController } from './controllers/EventController.js';
+import { AuthController } from './controllers/AuthController.js';
+import { BookingController } from './controllers/BookingController.js';
+import { createEventRouter } from './routes/eventRoutes.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { createBookingRouter } from './routes/bookingRoutes.js';
+import { requireAuth, requireRole } from './middleware/auth.js';
+import { requestLogger } from './middleware/requestLogger.js';
+import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Tworzymy aplikację w osobnej funkcji (bez app.listen),
-// dzięki temu w testach odpalimy ją bez uruchamiania prawdziwego serwera.
-export function createApp() {
+export function createServices(db, config) {
+  const eventRepository = new SqliteEventRepository(db);
+  const userRepository = new SqliteUserRepository(db);
+  const bookingRepository = new SqliteBookingRepository(db);
+
+  return {
+    eventRepository,
+    userRepository,
+    bookingRepository,
+    eventService: new EventService(eventRepository),
+    authService: new AuthService(userRepository, config),
+    bookingService: new BookingService(bookingRepository, { holdMinutes: config.bookingHoldMinutes }),
+  };
+}
+
+export function createApp(services) {
   const app = express();
-
-  app.use(express.json()); // czyta JSON z body zapytań (POST/PATCH)
-  app.use(express.static(path.join(__dirname, '..', 'public'))); // frontend
-
+  app.disable('x-powered-by'); 
+  const auth = {
+    requireAuth: requireAuth(services.authService),
+    requireAdmin: requireRole('admin'),
+  };
+  app.use(requestLogger);
+  app.use(express.json());
+  app.use(express.static(path.join(__dirname, '..', 'public'))); 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
-
+  app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
+  app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
+  app.use('/api/bookings', createBookingRouter(new BookingController(services.bookingService), auth));
+  app.use('/api', apiNotFound);
+  app.use(errorHandler);
   return app;
 }

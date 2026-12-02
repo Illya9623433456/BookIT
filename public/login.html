@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in – BookIt</title>
+  <meta name="description" content="BookIt – discover events and reserve your seats in seconds." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎫</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem('bookit_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <script type="module" src="/js/pages/login.js"></script>
+</head>
+<body>
+  <main class="auth-wrap">
+    <div class="auth-column">
+      <div class="card auth-card">
+        <span class="auth-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+        </span>
+        <h1 id="auth-title">Good to see you again.</h1>
+        <p class="subtitle" id="auth-subtitle">Log in to reserve seats and manage your plans.</p>
+
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-mode="login" class="active">Log in</button>
+          <button type="button" role="tab" data-mode="register">Register</button>
+        </div>
+
+        <form id="auth-form" novalidate>
+          <div id="form-alert"></div>
+          <div class="field" data-only="register" hidden>
+            <label for="name">Full name</label>
+            <input class="input" id="name" name="name" autocomplete="name" placeholder="Alex Morgan" />
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" />
+              <button type="button" class="input-icon-btn" id="toggle-password" aria-label="Show password"></button>
+            </div>
+          </div>
+          <a href="#" class="forgot-link" id="forgot" data-only="login">Forgot password?</a>
+          <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Log in</button>
+          <p class="auth-hint" data-only="login">New around here? Choose Register to get started.</p>
+          <p class="auth-hint" data-only="register" hidden>
+            By creating an account, you agree to our <a href="#">Terms of service</a> and <a href="#">Privacy policy</a>.
+          </p>
+        </form>
+      </div>
+      <p class="auth-footnote">Your next great experience is one booking away.</p>
+    </div>
+  </main>
+</body>
+</html>

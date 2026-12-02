@@ -1,15 +1,74 @@
 # BookIt
 
-Event booking platform – browse events, reserve seats, manage bookings.
+Event booking platform – browse events, reserve seats, and manage your bookings.
+Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** frontend, with light and dark mode.
 
-**Stack:** Node.js, Express, SQLite, vanilla HTML/CSS/JS.
+## Features
+
+- 🔎 Browse events with search, category filters and pagination
+- 🎟️ Reserve 1–10 seats – a reservation is held for 10 minutes until you confirm it
+- ⏰ Unconfirmed reservations expire automatically and the seats go back to the pool
+- 🔒 Registration and login (hashed passwords, JWT), user and admin roles
+- 🛠️ Admin panel: create, edit and delete events
+- 🌓 Light / dark mode, responsive (mobile-first) design
+
+## Tech stack
+
+| Layer    | Technology |
+|----------|------------|
+| Backend  | Node.js 22, Express 5, ES modules |
+| Database | SQLite (built into Node.js – `node:sqlite`) |
+| Auth     | `crypto.scrypt` password hashing, JWT (HS256) |
+| Frontend | HTML, CSS (custom properties), vanilla JavaScript modules |
 
 ## Run locally
 
+Requires **Node.js 22.5+**.
+
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000
+Open http://localhost:3000. On the first start the app creates the database, sample events and an admin account
+(`admin@bookit.dev` / `Admin123!` – change it in `.env`). To start from scratch, delete the `data` folder.
+
+## API
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/auth/register` | public | Create an account |
+| POST | `/api/auth/login` | public | Log in, returns `{ token, user }` |
+| GET | `/api/auth/me` | user | Current user |
+| GET | `/api/events?search=&category=&from=&page=&limit=` | public | List events (paginated) |
+| GET | `/api/events/:id` | public | Event details |
+| POST / PATCH / DELETE | `/api/events/:id` | admin | Manage events |
+| POST | `/api/bookings` | user | Reserve seats `{ eventId, seats }` |
+| GET | `/api/bookings/me` | user | My bookings |
+| POST | `/api/bookings/:id/confirm` | owner | Confirm a pending booking |
+| POST | `/api/bookings/:id/cancel` | owner / admin | Cancel and release seats |
+
+## Key decisions
+
+- **Layered architecture + dependency injection** – routes → controllers → services → repositories.
+- **No overbooking** – seats are taken with one atomic query inside a transaction:
+  `UPDATE events SET available_seats = available_seats - ? WHERE id = ? AND available_seats >= ?`.
+  If five people try to book the last seat at the same time, exactly one succeeds.
+- **Security** – salted scrypt password hashing, parameterized SQL (no SQL injection),
+  HTML escaping on the frontend (no XSS), the same error for wrong email and wrong password.
+- **Central error handling** – the API always returns `{ "error": { "message", "details" } }`.
+
+## Tests
+
+    npm test
+
+22 API tests written with the built-in `node:test` runner – no extra dependencies.
+Every test file starts the real Express app on a random port with its own in-memory SQLite database,
+so tests never touch `data/bookit.db` and can run in parallel.
+
+| File | What it checks |
+| --- | --- |
+| `tests/auth.test.js` | register, duplicate email (409), validation (400), login without leaking which part was wrong, protected routes (401) |
+| `tests/events.test.js` | public list with pagination and filters, admin-only writes (401/403), validation, 404, seat-count rules on edit, delete (204) |
+| `tests/bookings.test.js` | seat holds, no overbooking, **10 parallel requests for 5 seats → exactly 5 succeed**, confirm, cancel, ownership (403), admin cannot book, booking expiry |

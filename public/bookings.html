@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My bookings – BookIt</title>
+  <meta name="description" content="BookIt – discover events and reserve your seats in seconds." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎫</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem('bookit_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <script type="module" src="/js/pages/bookings.js"></script>
+</head>
+<body>
+  <main class="container">
+    <div class="page-head page-head-stack">
+      <p class="eyebrow">Your plans, all in one place</p>
+      <h1>My bookings</h1>
+      <p>Keep track of the moments you're looking forward to.</p>
+    </div>
+
+    <div class="booking-filters">
+      <div class="segmented" role="tablist" aria-label="Filter bookings">
+        <button type="button" role="tab" class="seg-btn active" data-filter="all">All bookings</button>
+        <button type="button" role="tab" class="seg-btn" data-filter="upcoming">Upcoming</button>
+      </div>
+      <span class="muted-note">Bookings are shown in your local time.</span>
+    </div>
+
+    <section class="booking-list" id="bookings" aria-live="polite"></section>
+  </main>
+</body>
+</html>
+</html>

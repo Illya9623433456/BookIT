@@ -1,0 +1,154 @@
+@baseUrl = http://localhost:3000/api
+
+###
+GET {{baseUrl}}/health
+
+###
+# @name admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@bookit.dev",
+  "password": "Admin123!"
+}
+
+@adminToken = {{admin.response.body.token}}
+
+###
+# @name user
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Illia",
+  "email": "illia@example.com",
+  "password": "secret123"
+}
+
+@userToken = {{user.response.body.token}}
+
+###
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "illia@example.com",
+  "password": "secret123"
+}
+
+###
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@bookit.dev",
+  "password": "wrong-password"
+}
+
+###
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/events
+
+###
+GET {{baseUrl}}/events?search=warsaw&category=tech&from=2026-12-01&page=1&limit=6
+
+###
+GET {{baseUrl}}/events/1
+
+###
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "title": "No token" }
+
+###
+POST {{baseUrl}}/events
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "title": "Not admin" }
+
+###
+POST {{baseUrl}}/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "JavaScript Workshop",
+  "description": "Closures, promises and the event loop in practice.",
+  "category": "workshop",
+  "location": "Warsaw, Tech Hub",
+  "startsAt": "2027-01-15T17:00:00Z",
+  "totalSeats": 25
+}
+
+###
+POST {{baseUrl}}/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "JS",
+  "category": "cinema",
+  "startsAt": "2020-01-01",
+  "totalSeats": -5
+}
+
+###
+PATCH {{baseUrl}}/events/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "title": "Indie nights - almost sold out" }
+
+###
+# @name booking
+POST {{baseUrl}}/bookings
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "eventId": 1,
+  "seats": 2
+}
+
+@bookingId = {{booking.response.body.id}}
+
+###
+POST {{baseUrl}}/bookings
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "eventId": 5,
+  "seats": 1
+}
+
+###
+POST {{baseUrl}}/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventId": 1,
+  "seats": 1
+}
+
+###
+GET {{baseUrl}}/bookings/me
+Authorization: Bearer {{userToken}}
+
+###
+POST {{baseUrl}}/bookings/{{bookingId}}/confirm
+Authorization: Bearer {{userToken}}
+
+###
+POST {{baseUrl}}/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{userToken}}
+
+###
+GET {{baseUrl}}/nie-ma-takiego

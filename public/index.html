@@ -3,10 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BookIt</title>
+  <title>BookIt – Your next great plan starts here</title>
+  <meta name="description" content="BookIt – discover events and reserve your seats in seconds." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎫</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <!-- Motyw ustawiamy od razu, zanim strona się narysuje (bez "mignięcia") -->
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem('bookit_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <script type="module" src="/js/pages/events.js"></script>
 </head>
 <body>
-  <h1>BookIt</h1>
-  <p>Frontend coming soon.</p>
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Go out. Find your people.</p>
+      <h1>Your next great plan starts here.</h1>
+      <p class="lead">Live music, fresh ideas, and a seat with your name on it.</p>
+    </section>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="visually-hidden">Search events</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" class="input" type="search" placeholder="Search events, places, or interests" autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="chips" id="chips" role="toolbar" aria-label="Filter by category"></div>
+    <div class="section-head">
+      <h2>Discover this week</h2>
+      <span class="section-count" id="events-count"></span>
+    </div>
+    <section class="grid" id="events" aria-live="polite"></section>
+    <nav class="pagination" id="pagination" aria-label="Pagination"></nav>
+  </main>
 </body>
 </html>
