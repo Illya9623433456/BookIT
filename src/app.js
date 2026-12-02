@@ -16,6 +16,7 @@ import { createBookingRouter } from './routes/bookingRoutes.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
+import { openapiSpec, swaggerHtml } from './docs/openapi.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -48,6 +49,8 @@ export function createApp(services) {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
   app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
+    app.get('/api/openapi.json', (req, res) => res.json(openapiSpec));
+  app.get('/api/docs', (req, res) => res.type('html').send(swaggerHtml));
   app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
   app.use('/api/bookings', createBookingRouter(new BookingController(services.bookingService), auth));
   app.use('/api', apiNotFound);

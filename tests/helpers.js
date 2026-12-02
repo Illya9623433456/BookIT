@@ -39,6 +39,7 @@ export async function startTestApp({ holdMinutes = 10 } = {}) {
   const api = {
     request,
     services,
+    baseUrl,
     async loginAdmin() {
       const { body } = await request('POST', '/auth/login', { body: ADMIN });
       return body.token;

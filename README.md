@@ -34,6 +34,10 @@ npm run dev
 Open http://localhost:3000. On the first start the app creates the database, sample events and an admin account
 (`admin@bookit.dev` / `Admin123!` – change it in `.env`). To start from scratch, delete the `data` folder.
 
+**Interactive docs (Swagger UI):** http://localhost:3000/api/docs – every endpoint with request/response examples
+and a *Try it out* button. Log in via `POST /api/auth/login`, click **Authorize** and paste the token.
+The raw OpenAPI 3 spec is at `/api/openapi.json` (source: `src/docs/openapi.js`).
+
 ## API
 
 | Method | Endpoint | Access | Description |
