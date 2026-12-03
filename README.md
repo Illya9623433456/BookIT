@@ -63,6 +63,19 @@ The raw OpenAPI 3 spec is at `/api/openapi.json` (source: `src/docs/openapi.js`)
   HTML escaping on the frontend (no XSS), the same error for wrong email and wrong password.
 - **Central error handling** – the API always returns `{ "error": { "message", "details" } }`.
 
+## Run with Docker
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The app is available at http://localhost:3000 (Swagger UI at http://localhost:3000/api/docs).
+
+- `Dockerfile` – `node:22-alpine`, production dependencies only (`npm ci --omit=dev`), runs as the non-root `node` user, with a `HEALTHCHECK` on `/api/health`.
+- `docker-compose.yml` – reads secrets from `.env` and keeps the SQLite database in the named volume `bookit-data`, so data survives `docker compose down` and rebuilds.
+- `docker compose down -v` removes the volume as well (fresh database with sample data on the next start).
+
 ## Tests
 
     npm test
