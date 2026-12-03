@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import {
   CATEGORIES, confirmDialog, escapeHtml, eventCard, formatDate, getParam, icon, renderHeader, requireLogin,
   showFieldErrors, toast, withLoading,
@@ -6,23 +7,10 @@ import {
 import { datePicker, timePicker } from '../pickers.js';
 
 const DRAFT_KEY = 'bookit_event_draft';
-const EDIT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
-const TRASH_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
 const FIELDS = ['title', 'description', 'category', 'location', 'startsAt', 'startTime', 'totalSeats'];
 
-const TEXT = {
-  create: {
-    title: 'Create an event',
-    subtitle: "Bring people together. We'll take care of the seats.",
-    note: 'All fields are required unless marked optional.',
-    button: 'Save event',
-  },
-  edit: {
-    title: 'Edit your event',
-    subtitle: 'Keep the details fresh for your next full house.',
-    button: 'Save changes',
-  },
-};
+const EDIT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const TRASH_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
 
 function toIso(date, time) {
   if (!date) return '';
@@ -49,8 +37,9 @@ function init() {
   const alertBox = document.querySelector('#form-alert');
   const preview = document.querySelector('#preview');
   const formNote = document.querySelector('#form-note');
+  const backText = document.querySelector('#back-text');
   let events = [];
-  let editing = null; 
+  let editing = null;
 
   document.querySelector('#category-picker').innerHTML = Object.entries(CATEGORIES)
     .map(
@@ -61,9 +50,9 @@ function init() {
         </label>`
     )
     .join('');
+
   const dateField = datePicker(document.querySelector('#date-picker'));
   const timeField = timePicker(document.querySelector('#time-picker'));
-  const backText = document.querySelector('#back-text');
 
   function renderPreview() {
     const total = Number(form.totalSeats.value) || 50;
@@ -72,29 +61,36 @@ function init() {
     const fallbackDate = toIso(fromIso(inWeek.toISOString()).date, form.startTime.value);
     preview.innerHTML = eventCard({
       id: editing?.id ?? 1,
-      title: form.title.value.trim() || 'Your event title',
+      title: form.title.value.trim() || t('admin.previewTitle'),
       category: form.category.value,
-      location: form.location.value.trim() || 'Location',
+      location: form.location.value.trim() || t('admin.previewLocation'),
       startsAt: toIso(form.startsAt.value, form.startTime.value) || fallbackDate,
       totalSeats: total,
       availableSeats: Math.max(0, total - booked),
     });
   }
   form.addEventListener('input', renderPreview);
+
+  function highlightEditedRow() {
+    tableBody.querySelectorAll('tr[data-id]').forEach((row) => {
+      row.classList.toggle('editing', Number(row.dataset.id) === editing?.id);
+    });
+  }
+
   function setMode(event) {
     editing = event;
-    const text = event ? TEXT.edit : TEXT.create;
-    document.querySelector('#page-title').textContent = text.title;
-    document.querySelector('#page-subtitle').textContent = text.subtitle;
+    const mode = event ? 'edit' : 'create';
+    document.querySelector('#page-title').textContent = t(`admin.${mode}.title`);
+    document.querySelector('#page-subtitle').textContent = t(`admin.${mode}.subtitle`);
     formNote.textContent = event
-      ? `Published · ${event.totalSeats - event.availableSeats} seats booked · Changes are visible immediately.`
-      : TEXT.create.note;
-    submit.innerHTML = `${text.button} ${icon('arrowRight')}`;
+      ? t('admin.edit.note', { count: event.totalSeats - event.availableSeats })
+      : t('admin.create.note');
+    submit.innerHTML = `${t(`admin.${mode}.button`)} ${icon('arrowRight')}`;
     saveDraft.hidden = Boolean(event);
     cancelEdit.hidden = !event;
     alertBox.innerHTML = '';
     showFieldErrors(form, []);
-    backText.textContent = event ? 'Back to manage events' : 'Back to events';
+    backText.textContent = event ? t('admin.backManage') : t('admin.backEvents');
     highlightEditedRow();
     history.replaceState(null, '', event ? `?edit=${event.id}` : location.pathname);
   }
@@ -131,7 +127,7 @@ function init() {
       totalSeats: event.totalSeats,
     });
     setMode(event);
-    renderPreview(); 
+    renderPreview();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     form.title.focus({ preventScroll: true });
   }
@@ -139,7 +135,7 @@ function init() {
   saveDraft.addEventListener('click', () => {
     const draft = Object.fromEntries(FIELDS.map((name) => [name, form[name].value]));
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    toast('Draft saved on this device.', 'info');
+    toast(t('admin.draftSaved'), 'info');
   });
 
   function restoreDraft() {
@@ -147,23 +143,17 @@ function init() {
       const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
       if (draft) {
         fillForm(draft);
-        toast('Your saved draft was restored.', 'info');
+        toast(t('admin.draftRestored'), 'info');
       }
     } catch {
       localStorage.removeItem(DRAFT_KEY);
     }
   }
 
-  function highlightEditedRow() {
-    tableBody.querySelectorAll('tr[data-id]').forEach((row) => {
-      row.classList.toggle('editing', Number(row.dataset.id) === editing?.id);
-    });
-  }
-
   function renderTable() {
-    countEl.textContent = `${events.length} event${events.length === 1 ? '' : 's'}`;
+    countEl.textContent = t('events.count', { count: events.length });
     if (events.length === 0) {
-      tableBody.innerHTML = '<tr><td colspan="4" class="table-empty">No events yet – create the first one above.</td></tr>';
+      tableBody.innerHTML = `<tr><td colspan="4" class="table-empty">${t('admin.noEvents')}</td></tr>`;
       return;
     }
     tableBody.innerHTML = events
@@ -171,9 +161,10 @@ function init() {
         const booked = event.totalSeats - event.availableSeats;
         const percent = Math.round((booked / event.totalSeats) * 100);
         const full = event.availableSeats === 0;
+        const title = escapeHtml(event.title);
         return `
           <tr data-id="${event.id}" style="--i: ${index}">
-            <td class="title-cell">${escapeHtml(event.title)}</td>
+            <td class="title-cell">${title}</td>
             <td class="col-date">${formatDate(event.startsAt)}</td>
             <td>
               <span class="seats-count">${booked} / ${event.totalSeats}</span>
@@ -181,11 +172,11 @@ function init() {
             </td>
             <td class="col-actions">
               <div class="row-actions">
-                <button type="button" class="btn-action" data-edit="${event.id}" aria-label="Edit ${escapeHtml(event.title)}">
-                  ${EDIT_ICON}<span>Edit</span>
+                <button type="button" class="btn-action" data-edit="${event.id}" aria-label="${t('admin.editAria', { title })}">
+                  ${EDIT_ICON}<span>${t('admin.editAction')}</span>
                 </button>
-                <button type="button" class="btn-action danger" data-delete="${event.id}" aria-label="Delete ${escapeHtml(event.title)}">
-                  ${TRASH_ICON}<span>Delete</span>
+                <button type="button" class="btn-action danger" data-delete="${event.id}" aria-label="${t('admin.deleteAria', { title })}">
+                  ${TRASH_ICON}<span>${t('admin.deleteAction')}</span>
                 </button>
               </div>
             </td>
@@ -205,7 +196,6 @@ function init() {
     }
   }
 
-  // ---------- zapis ----------
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     alertBox.innerHTML = '';
@@ -224,25 +214,23 @@ function init() {
       try {
         if (editing) {
           await api(`/events/${editing.id}`, { method: 'PATCH', body });
-          toast('Changes saved.');
+          toast(t('admin.saved'));
         } else {
           await api('/events', { method: 'POST', body });
           localStorage.removeItem(DRAFT_KEY);
-          toast('Event published! It is now visible in Explore.');
+          toast(t('admin.published'));
         }
         resetToCreate();
         await load();
       } catch (error) {
-        const details = error.details.map((d) =>
-          d.field === 'startsAt' ? { ...d, message: 'Pick a date and time in the future.' } : d
-        );
-        if (details.length) showFieldErrors(form, details);
+        if (error.details.length) showFieldErrors(form, error.details);
         else alertBox.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
       }
     });
   });
 
   cancelEdit.addEventListener('click', resetToCreate);
+
   document.querySelector('#back-link').addEventListener('click', (e) => {
     if (!editing) return;
     e.preventDefault();
@@ -263,16 +251,16 @@ function init() {
       const event = events.find((ev) => ev.id === Number(deleteButton.dataset.delete));
       if (!event) return;
       const confirmed = await confirmDialog({
-        title: 'Delete this event?',
-        message: `"${event.title}" and all of its bookings will be removed. Guests will lose their seats. This can't be undone.`,
-        confirmLabel: 'Delete event',
-        cancelLabel: 'Keep event',
+        title: t('admin.deleteDialog.title'),
+        message: t('admin.deleteDialog.message', { title: event.title }),
+        confirmLabel: t('admin.deleteDialog.confirm'),
+        cancelLabel: t('admin.deleteDialog.cancel'),
       });
       if (!confirmed) return;
       await withLoading(deleteButton, async () => {
         try {
           await api(`/events/${event.id}`, { method: 'DELETE' });
-          toast('Event deleted.');
+          toast(t('admin.deleted'));
           if (editing?.id === event.id) resetToCreate();
           await load();
         } catch (error) {
@@ -282,7 +270,7 @@ function init() {
     }
   });
 
-  const editId = Number(getParam('edit')); 
+  const editId = Number(getParam('edit'));
   setMode(null);
   renderPreview();
   load().then(() => {

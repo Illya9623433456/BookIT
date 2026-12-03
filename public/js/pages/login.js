@@ -1,25 +1,11 @@
 import { api, session } from '../api.js';
+import { t } from '../i18n.js';
 import { escapeHtml, getParam, icon, renderHeader, showFieldErrors, toast, withLoading } from '../ui.js';
 
 function safeNext() {
   const next = getParam('next');
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
-
-const TEXT = {
-  login: {
-    title: 'Good to see you again.',
-    subtitle: 'Log in to reserve seats and manage your plans.',
-    button: 'Log in',
-    placeholder: 'Enter your password',
-  },
-  register: {
-    title: 'Make room for good plans.',
-    subtitle: 'Join BookIt and find your next experience.',
-    button: 'Create account',
-    placeholder: 'At least 8 characters',
-  },
-};
 
 function init() {
   renderHeader('login');
@@ -36,10 +22,10 @@ function init() {
     mode = newMode;
     tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.mode === mode));
     form.querySelectorAll('[data-only]').forEach((el) => (el.hidden = el.dataset.only !== mode));
-    document.querySelector('#auth-title').textContent = TEXT[mode].title;
-    document.querySelector('#auth-subtitle').textContent = TEXT[mode].subtitle;
-    submit.innerHTML = `${TEXT[mode].button} ${icon('arrowRight')}`;
-    passwordInput.placeholder = TEXT[mode].placeholder;
+    document.querySelector('#auth-title').textContent = t(`auth.${mode}.title`);
+    document.querySelector('#auth-subtitle').textContent = t(`auth.${mode}.subtitle`);
+    submit.innerHTML = `${t(`auth.${mode}.button`)} ${icon('arrowRight')}`;
+    passwordInput.placeholder = t(`auth.${mode}.placeholder`);
     passwordInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     alertBox.innerHTML = '';
     showFieldErrors(form, []);
@@ -48,7 +34,7 @@ function init() {
   function renderToggle() {
     const visible = passwordInput.type === 'text';
     togglePassword.innerHTML = icon(visible ? 'eyeOff' : 'eye');
-    togglePassword.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    togglePassword.setAttribute('aria-label', visible ? t('auth.hidePassword') : t('auth.showPassword'));
   }
   togglePassword.addEventListener('click', () => {
     passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
@@ -59,7 +45,7 @@ function init() {
 
   document.querySelector('#forgot').addEventListener('click', (e) => {
     e.preventDefault();
-    toast('Password reset is coming soon. For now, ask the organizer for help.', 'info');
+    toast(t('auth.forgotToast'), 'info');
   });
 
   tabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));

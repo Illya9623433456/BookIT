@@ -16,24 +16,24 @@
   </script>
   <script type="module" src="/js/pages/bookings.js"></script>
 </head>
+<title data-i18n="page.bookings">My bookings – BookIt</title>
 <body>
   <main class="container">
     <div class="page-head page-head-stack">
-      <p class="eyebrow">Your plans, all in one place</p>
-      <h1>My bookings</h1>
-      <p>Keep track of the moments you're looking forward to.</p>
+      <p class="eyebrow" data-i18n="bookings.eyebrow">Your plans, all in one place</p>
+      <h1 data-i18n="bookings.heading">My bookings</h1>
+      <p data-i18n="bookings.lead">Keep track of the moments you're looking forward to.</p>
     </div>
 
     <div class="booking-filters">
-      <div class="segmented" role="tablist" aria-label="Filter bookings">
-        <button type="button" role="tab" class="seg-btn active" data-filter="all">All bookings</button>
-        <button type="button" role="tab" class="seg-btn" data-filter="upcoming">Upcoming</button>
+      <div class="segmented" role="tablist" aria-label="Filter bookings" data-i18n-aria-label="bookings.filterAria">
+        <button type="button" role="tab" class="seg-btn active" data-filter="all" data-i18n="bookings.all">All bookings</button>
+        <button type="button" role="tab" class="seg-btn" data-filter="upcoming" data-i18n="bookings.upcoming">Upcoming</button>
       </div>
-      <span class="muted-note">Bookings are shown in your local time.</span>
+      <span class="muted-note" data-i18n="bookings.localTime">Bookings are shown in your local time.</span>
     </div>
 
     <section class="booking-list" id="bookings" aria-live="polite"></section>
   </main>
 </body>
-</html>
 </html>

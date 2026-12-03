@@ -1,3 +1,4 @@
+import { locale, t } from './i18n.js';
 import { icon } from './ui.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -8,10 +9,11 @@ const fromKey = (key) => {
 };
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const dateLabelFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-const timeLabelFormatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const monthFormatter = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' });
+const dateLabelFormatter = new Intl.DateTimeFormat(locale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const timeLabelFormatter = new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' });
+const WEEKDAYS = t('picker.weekdays');
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function popover(root, onOpen) {
   const trigger = root.querySelector('.picker-trigger');
@@ -22,7 +24,7 @@ function popover(root, onOpen) {
     trigger.setAttribute('aria-expanded', 'false');
   };
   const open = () => {
-    document.dispatchEvent(new CustomEvent('picker:open', { detail: root })); 
+    document.dispatchEvent(new CustomEvent('picker:open', { detail: root }));
     onOpen();
     panel.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -51,7 +53,7 @@ function setInputValue(input, value) {
 
 export function datePicker(root) {
   const input = root.querySelector('input[type="hidden"]');
-  let view = startOfDay(new Date()); 
+  let view = startOfDay(new Date());
 
   const { trigger, panel, close } = popover(root, () => {
     const base = input.value ? fromKey(input.value) : new Date();
@@ -62,21 +64,21 @@ export function datePicker(root) {
   function renderTrigger() {
     trigger.innerHTML = input.value
       ? `<span>${dateLabelFormatter.format(fromKey(input.value))}</span>${icon('calendar')}`
-      : `<span class="placeholder">Pick a date</span>${icon('calendar')}`;
+      : `<span class="placeholder">${t('picker.pickDate')}</span>${icon('calendar')}`;
   }
 
   function renderPanel() {
     const today = startOfDay(new Date());
     const first = new Date(view.getFullYear(), view.getMonth(), 1);
-    const offset = (first.getDay() + 6) % 7; // tydzień zaczynamy od poniedziałku
+    const offset = (first.getDay() + 6) % 7;
     const days = Array.from({ length: 42 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), 1 - offset + i));
     const canGoBack = first > new Date(today.getFullYear(), today.getMonth(), 1);
 
     panel.innerHTML = `
       <div class="cal-head">
-        <button type="button" class="cal-nav" data-nav="-1" aria-label="Previous month" ${canGoBack ? '' : 'disabled'}>${icon('arrowLeft')}</button>
-        <strong>${monthFormatter.format(first)}</strong>
-        <button type="button" class="cal-nav" data-nav="1" aria-label="Next month">${icon('arrowRight')}</button>
+        <button type="button" class="cal-nav" data-nav="-1" aria-label="${t('picker.prevMonth')}" ${canGoBack ? '' : 'disabled'}>${icon('arrowLeft')}</button>
+        <strong>${capitalize(monthFormatter.format(first))}</strong>
+        <button type="button" class="cal-nav" data-nav="1" aria-label="${t('picker.nextMonth')}">${icon('arrowRight')}</button>
       </div>
       <div class="cal-grid">
         ${WEEKDAYS.map((d) => `<span class="cal-weekday">${d}</span>`).join('')}
@@ -93,8 +95,8 @@ export function datePicker(root) {
           .join('')}
       </div>
       <div class="cal-foot">
-        <button type="button" class="link-btn" data-quick="clear">Clear</button>
-        <button type="button" class="link-btn" data-quick="today">Today</button>
+        <button type="button" class="link-btn" data-quick="clear">${t('picker.clear')}</button>
+        <button type="button" class="link-btn" data-quick="today">${t('picker.today')}</button>
       </div>`;
   }
 
@@ -114,6 +116,7 @@ export function datePicker(root) {
     close();
     trigger.focus();
   });
+
   renderTrigger();
   return { refresh: renderTrigger };
 }
@@ -131,7 +134,7 @@ export function timePicker(root, { step = 15 } = {}) {
 
   const { trigger, panel, close } = popover(root, () => {
     panel.innerHTML = `<div class="time-list" role="listbox">
-      ${times.map((t) => `<button type="button" class="time-option ${t === input.value ? 'selected' : ''}" data-time="${t}">${label(t)}</button>`).join('')}
+      ${times.map((time) => `<button type="button" class="time-option ${time === input.value ? 'selected' : ''}" data-time="${time}">${label(time)}</button>`).join('')}
     </div>`;
     requestAnimationFrame(() => {
       const list = panel.querySelector('.time-list');
@@ -143,7 +146,7 @@ export function timePicker(root, { step = 15 } = {}) {
   function renderTrigger() {
     trigger.innerHTML = input.value
       ? `<span>${label(input.value)}</span>${icon('clock')}`
-      : `<span class="placeholder">Pick a time</span>${icon('clock')}`;
+      : `<span class="placeholder">${t('picker.pickTime')}</span>${icon('clock')}`;
   }
 
   panel.addEventListener('click', (e) => {
@@ -154,6 +157,7 @@ export function timePicker(root, { step = 15 } = {}) {
     close();
     trigger.focus();
   });
+
   renderTrigger();
   return { refresh: renderTrigger };
 }

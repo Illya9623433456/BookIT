@@ -16,40 +16,41 @@
   </script>
   <script type="module" src="/js/pages/admin.js"></script>
 </head>
+<title data-i18n="page.admin">Organizer studio – BookIt</title>
 <body>
   <main class="container">
     <a href="/" class="back-link" id="back-link">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-      <span id="back-text">Back to events</span>
+      <span id="back-text"></span>
     </a>
     <div class="page-head page-head-stack">
-      <p class="eyebrow">Organizer studio</p>
-      <h1 id="page-title">Create an event</h1>
-      <p id="page-subtitle">Bring people together. We'll take care of the seats.</p>
+      <p class="eyebrow" data-i18n="admin.eyebrow">Organizer studio</p>
+      <h1 id="page-title"></h1>
+      <p id="page-subtitle"></p>
     </div>
 
     <div class="studio-layout">
       <form class="card admin-form" id="event-form" novalidate>
-        <h2>Event details</h2>
-        <p class="form-note" id="form-note">All fields are required unless marked optional.</p>
+        <h2 data-i18n="admin.details">Event details</h2>
+        <p class="form-note" id="form-note"></p>
         <div id="form-alert"></div>
 
         <div class="field">
-          <label for="title">Event title</label>
-          <input class="input" id="title" name="title" placeholder="e.g. Indie nights: live at The Loft" />
+          <label for="title" data-i18n="admin.titleLabel">Event title</label>
+          <input class="input" id="title" name="title" data-i18n-placeholder="admin.titlePlaceholder" />
         </div>
         <div class="field">
-          <label for="description">Description <span class="optional">(optional)</span></label>
-          <textarea class="input" id="description" name="description" placeholder="What makes this event worth showing up for?"></textarea>
+          <label for="description"><span data-i18n="admin.description">Description</span> <span class="optional" data-i18n="admin.optional">(optional)</span></label>
+          <textarea class="input" id="description" name="description" data-i18n-placeholder="admin.descriptionPlaceholder"></textarea>
         </div>
         <div class="field">
-          <span class="field-title" id="category-label">Category</span>
+          <span class="field-title" id="category-label" data-i18n="admin.category">Category</span>
           <div class="category-picker" id="category-picker" role="radiogroup" aria-labelledby="category-label"></div>
         </div>
         <div class="field">
-          <label for="location">Location</label>
+          <label for="location" data-i18n="admin.location">Location</label>
           <div class="input-wrap">
-            <input class="input" id="location" name="location" placeholder="e.g. Warsaw, Hydrozagadka" />
+            <input class="input" id="location" name="location" data-i18n-placeholder="admin.locationPlaceholder" />
             <span class="input-icon" aria-hidden="true">
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s-8-6.5-8-12a8 8 0 0 1 16 0c0 5.5-8 12-8 12z"/><circle cx="12" cy="10" r="3"/></svg>
             </span>
@@ -57,7 +58,7 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <span class="field-title" id="date-label">Date</span>
+            <span class="field-title" id="date-label" data-i18n="admin.date">Date</span>
             <div class="picker" id="date-picker">
               <input type="hidden" id="startsAt" name="startsAt" />
               <button type="button" class="input picker-trigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="date-label"></button>
@@ -65,7 +66,7 @@
             </div>
           </div>
           <div class="field">
-            <span class="field-title" id="time-label">Start time</span>
+            <span class="field-title" id="time-label" data-i18n="admin.time">Start time</span>
             <div class="picker" id="time-picker">
               <input type="hidden" id="startTime" name="startTime" value="19:00" />
               <button type="button" class="input picker-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="time-label"></button>
@@ -74,46 +75,50 @@
           </div>
         </div>
         <div class="field">
-          <label for="totalSeats">Total seats</label>
+          <label for="totalSeats" data-i18n="admin.seats">Total seats</label>
           <input class="input" id="totalSeats" name="totalSeats" type="number" min="1" max="10000" placeholder="50" />
-          <span class="field-hint">Choose a capacity between 1 and 10,000 seats.</span>
+          <span class="field-hint" data-i18n="admin.seatsHint">Choose a capacity between 1 and 10,000 seats.</span>
         </div>
 
         <hr class="divider" />
         <div class="form-actions">
-          <button class="btn btn-primary" type="submit" id="form-submit">Save event</button>
-          <button class="btn btn-secondary" type="button" id="save-draft">Save draft</button>
-          <button class="btn btn-ghost" type="button" id="form-cancel" hidden>Cancel editing</button>
+          <button class="btn btn-primary" type="submit" id="form-submit"></button>
+          <button class="btn btn-secondary" type="button" id="save-draft" data-i18n="admin.saveDraft">Save draft</button>
+          <button class="btn btn-ghost" type="button" id="form-cancel" data-i18n="admin.cancelEdit" hidden>Cancel editing</button>
         </div>
-        <p class="form-note">You can edit event details after publishing.</p>
+        <p class="form-note" data-i18n="admin.afterPublish">You can edit event details after publishing.</p>
       </form>
 
-      <aside class="studio-preview" aria-label="Live preview">
-        <p class="preview-label">Live preview</p>
+      <aside class="studio-preview" aria-label="Live preview" data-i18n-aria-label="admin.preview">
+        <p class="preview-label" data-i18n="admin.preview">Live preview</p>
         <div id="preview"></div>
         <div class="tip-card">
-          <h3>Ready for your first guest?</h3>
-          <p>Once published, your event appears in Explore. Guests can reserve seats and confirm within 10 minutes.</p>
+          <h3 data-i18n="admin.tipTitle">Ready for your first guest?</h3>
+          <p data-i18n="admin.tipText">Once published, your event appears in Explore. Guests can reserve seats and confirm within 10 minutes.</p>
         </div>
       </aside>
     </div>
 
     <section id="events-section" class="events-section">
       <div class="section-head section-head-split">
-        <h2>Your events</h2>
+        <h2 data-i18n="admin.yourEvents">Your events</h2>
         <span class="section-count" id="events-count"></span>
       </div>
       <div class="card table-card">
         <table class="table">
           <thead>
-            <tr><th>Event</th><th class="col-date">Date &amp; time</th><th>Seats booked / total</th><th class="col-actions">Actions</th></tr>
+            <tr>
+              <th data-i18n="admin.colEvent">Event</th>
+              <th class="col-date" data-i18n="admin.colDate">Date &amp; time</th>
+              <th data-i18n="admin.colSeats">Seats booked / total</th>
+              <th class="col-actions" data-i18n="admin.colActions">Actions</th>
+            </tr>
           </thead>
           <tbody id="events-table"></tbody>
         </table>
       </div>
-      <p class="table-note">Seat counts update as guests book and confirm. Edit details or delete an event using the row actions.</p>
+      <p class="table-note" data-i18n="admin.tableNote">Seat counts update as guests book and confirm. Edit details or delete an event using the row actions.</p>
     </section>
   </main>
 </body>
-</html>
 </html>

@@ -17,29 +17,30 @@
   </script>
   <script type="module" src="/js/pages/events.js"></script>
 </head>
+<title data-i18n="page.events">BookIt – Your next great plan starts here</title>
 <body>
   <main class="container">
     <section class="hero">
-      <p class="eyebrow">Go out. Find your people.</p>
-      <h1>Your next great plan starts here.</h1>
-      <p class="lead">Live music, fresh ideas, and a seat with your name on it.</p>
+      <p class="eyebrow" data-i18n="events.eyebrow">Go out. Find your people.</p>
+      <h1 data-i18n="events.title">Your next great plan starts here.</h1>
+      <p class="lead" data-i18n="events.lead">Live music, fresh ideas, and a seat with your name on it.</p>
     </section>
 
     <div class="toolbar">
       <label class="search">
-        <span class="visually-hidden">Search events</span>
+        <span class="visually-hidden" data-i18n="events.searchLabel">Search events</span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" class="input" type="search" placeholder="Search events, places, or interests" autocomplete="off" />
+        <input id="search" class="input" type="search" placeholder="Search events, places, or interests" data-i18n-placeholder="events.searchPlaceholder" autocomplete="off" />
       </label>
     </div>
 
-    <div class="chips" id="chips" role="toolbar" aria-label="Filter by category"></div>
+    <div class="chips" id="chips" role="toolbar" aria-label="Filter by category" data-i18n-aria-label="events.filterAria"></div>
     <div class="section-head">
-      <h2>Discover this week</h2>
+      <h2 data-i18n="events.discover">Discover this week</h2>
       <span class="section-count" id="events-count"></span>
     </div>
     <section class="grid" id="events" aria-live="polite"></section>
-    <nav class="pagination" id="pagination" aria-label="Pagination"></nav>
+    <nav class="pagination" id="pagination" aria-label="Pagination" data-i18n-aria-label="events.pagination"></nav>
   </main>
 </body>
 </html>

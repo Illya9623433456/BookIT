@@ -2669,3 +2669,38 @@ main {
     display: none;
   }
 }
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lang-btn:hover {
+  background: var(--border);
+}
+
+.lang-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 420px) {
+  .lang-btn .icon {
+    display: none;
+  }
+  .header-actions .account-btn .icon {
+    display: none;
+  }
+}

@@ -1,12 +1,20 @@
 import { session } from './api.js';
+import { applyTranslations, getLang, locale, setLang, t } from './i18n.js';
 
-export const CATEGORIES = {
-  music: { label: 'Music', tagline: "A little live music. A night you'll remember.", icon: 'music', gradients: ['#7c3aed, #4f46e5', '#db2777, #7c3aed'] },
-  tech: { label: 'Tech', tagline: 'Fresh ideas and the people building them.', icon: 'code', gradients: ['#2563eb, #06b6d4', '#475569, #94a3b8'] },
-  workshop: { label: 'Workshops', tagline: 'Learn something new with your own hands.', icon: 'cap', gradients: ['#f97362, #f6c177', '#be4b8c, #f4a3a8'] },
-  sport: { label: 'Sport', tagline: 'Move together. Feel better.', icon: 'globe', gradients: ['#059669, #5eead4'] },
-  other: { label: 'Other', tagline: 'Good people, good plans.', icon: 'sparkles', gradients: ['#64748b, #a5b4fc'] },
+const CATEGORY_STYLES = {
+  music: { icon: 'music', gradients: ['#7c3aed, #4f46e5', '#db2777, #7c3aed'] },
+  tech: { icon: 'code', gradients: ['#2563eb, #06b6d4', '#475569, #94a3b8'] },
+  workshop: { icon: 'cap', gradients: ['#f97362, #f6c177', '#be4b8c, #f4a3a8'] },
+  sport: { icon: 'globe', gradients: ['#059669, #5eead4'] },
+  other: { icon: 'sparkles', gradients: ['#64748b, #a5b4fc'] },
 };
+
+export const CATEGORIES = Object.fromEntries(
+  Object.entries(CATEGORY_STYLES).map(([key, style]) => [
+    key,
+    { ...style, label: t(`categories.${key}.label`), tagline: t(`categories.${key}.tagline`) },
+  ])
+);
 
 export const category = (key) => CATEGORIES[key] ?? CATEGORIES.other;
 
@@ -38,6 +46,7 @@ const ICON_PATHS = {
 
 export const icon = (name) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] ?? ''}</svg>`;
+
 export const coverStyle = (event) => {
   const { gradients } = category(event.category);
   const variant = Math.floor((Math.max(1, event.id) - 1) / 3) % gradients.length;
@@ -46,15 +55,16 @@ export const coverStyle = (event) => {
 
 export const coverIcon = (key) =>
   `<svg class="cover-icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[category(key).icon]}</svg>`;
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const dateYearFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-const longDateFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const shortDayFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-const timeFormatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const dateFormatter = new Intl.DateTimeFormat(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
+const dateYearFormatter = new Intl.DateTimeFormat(locale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const longDateFormatter = new Intl.DateTimeFormat(locale(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const shortDayFormatter = new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric' });
+const timeFormatter = new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' });
 
 export const formatDate = (iso) => {
   const date = new Date(iso);
@@ -63,8 +73,11 @@ export const formatDate = (iso) => {
 };
 
 export const formatDateLong = (iso) => `${longDateFormatter.format(new Date(iso))} · ${timeFormatter.format(new Date(iso))}`;
+
 export const formatShortDay = (iso) => shortDayFormatter.format(new Date(iso));
+
 export const getParam = (name) => new URLSearchParams(window.location.search).get(name);
+
 export const isLowOnSeats = (event) =>
   event.availableSeats > 0 && (event.availableSeats <= 12 || event.availableSeats / event.totalSeats <= 0.25);
 
@@ -86,21 +99,21 @@ export function eventCard(event, index = 0) {
         <p class="meta">${icon('calendar')} ${formatDate(event.startsAt)}</p>
         <p class="meta">${icon('pin')} ${escapeHtml(event.location)}</p>
         <div class="seats ${low ? 'low' : ''}">
-          <span class="seats-text">${soldOut ? 'No seats available' : `${event.availableSeats} of ${event.totalSeats} seats left`}</span>
-          <div class="seats-bar" role="progressbar" aria-valuenow="${leftPercent}" aria-valuemin="0" aria-valuemax="100" aria-label="Seats left">
+          <span class="seats-text">${soldOut ? t('card.noSeats') : t('card.seatsLeft', { count: event.availableSeats, total: event.totalSeats })}</span>
+          <div class="seats-bar" role="progressbar" aria-valuenow="${leftPercent}" aria-valuemin="0" aria-valuemax="100" aria-label="${t('card.seatsAria')}">
             <span style="width: ${leftPercent}%"></span>
           </div>
         </div>
         ${
           soldOut
-            ? '<button class="btn btn-soldout btn-block" disabled>Sold out</button>'
-            : `<a class="btn btn-primary btn-block" href="${url}">Book</a>`
+            ? `<button class="btn btn-soldout btn-block" disabled>${t('card.soldOut')}</button>`
+            : `<a class="btn btn-primary btn-block" href="${url}">${t('card.book')}</a>`
         }
       </div>
     </article>`;
 }
 
-export function emptyState({ title, text, actionLabel = 'Browse events', actionHref = '/', iconName = 'ticket' }) {
+export function emptyState({ title, text, actionLabel = t('common.browseEvents'), actionHref = '/', iconName = 'ticket' }) {
   return `
     <div class="empty card">
       <div class="empty-icon">${icon(iconName)}</div>
@@ -111,6 +124,7 @@ export function emptyState({ title, text, actionLabel = 'Browse events', actionH
 }
 
 const THEME_KEY = 'bookit_theme';
+
 function currentTheme() {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
@@ -120,6 +134,7 @@ function toggleTheme() {
   document.documentElement.dataset.theme = next;
   localStorage.setItem(THEME_KEY, next);
   renderThemeButton();
+
   const button = document.querySelector('[data-theme-toggle]');
   button.classList.remove('spin');
   void button.offsetWidth;
@@ -131,7 +146,7 @@ function renderThemeButton() {
   if (!button) return;
   const dark = currentTheme() === 'dark';
   button.innerHTML = icon(dark ? 'sun' : 'moon');
-  button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  button.setAttribute('aria-label', dark ? t('theme.toLight') : t('theme.toDark'));
 }
 
 export function renderHeader(activePage) {
@@ -141,15 +156,15 @@ export function renderHeader(activePage) {
     `<a href="${href}" class="${activePage === page ? 'active' : ''}">${label}</a>`;
 
   const links = [
-    link('/', 'events', 'Explore events'),
-    user && !isAdmin ? link('/bookings.html', 'bookings', 'My bookings') : '', 
-    isAdmin ? link('/admin.html', 'admin', 'Manage events') : '',
+    link('/', 'events', t('nav.explore')),
+    user && !isAdmin ? link('/bookings.html', 'bookings', t('nav.bookings')) : '',
+    isAdmin ? link('/admin.html', 'admin', t('nav.manage')) : '',
   ].filter(Boolean);
 
   const accountMenu = user
     ? `<div class="account">
          <button class="btn btn-outline btn-sm account-btn" type="button" aria-haspopup="true" aria-expanded="false">
-           ${icon('user')} ${isAdmin ? 'Admin' : 'My account'}
+           ${icon('user')} ${isAdmin ? t('nav.admin') : t('nav.myAccount')}
          </button>
          <div class="account-menu" role="menu" hidden>
            <div class="account-head">
@@ -159,16 +174,16 @@ export function renderHeader(activePage) {
                <span>${escapeHtml(user.email ?? '')}</span>
              </div>
            </div>
-           <a href="/" role="menuitem">${icon('search')} Explore events</a>
+           <a href="/" role="menuitem">${icon('search')} ${t('nav.explore')}</a>
            ${
              isAdmin
-               ? `<a href="/admin.html" role="menuitem">${icon('grid')} Manage events</a>`
-               : `<a href="/bookings.html" role="menuitem">${icon('ticket')} My bookings</a>`
+               ? `<a href="/admin.html" role="menuitem">${icon('grid')} ${t('nav.manage')}</a>`
+               : `<a href="/bookings.html" role="menuitem">${icon('ticket')} ${t('nav.bookings')}</a>`
            }
-           <button type="button" role="menuitem" data-logout>${icon('logout')} Log out</button>
+           <button type="button" role="menuitem" data-logout>${icon('logout')} ${t('nav.logout')}</button>
          </div>
        </div>`
-    : `<a class="btn btn-outline btn-sm" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Log in</a>`;
+    : `<a class="btn btn-outline btn-sm" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">${t('nav.login')}</a>`;
 
   const header = document.createElement('header');
   header.className = 'site-header';
@@ -178,8 +193,11 @@ export function renderHeader(activePage) {
         <span class="logo-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS.ticket}</svg></span>
         BookIt
       </a>
-      <nav class="main-nav" aria-label="Main">${links.join('')}</nav>
+      <nav class="main-nav" aria-label="${t('nav.main')}">${links.join('')}</nav>
       <div class="header-actions">
+        <button class="lang-btn" type="button" data-lang-toggle aria-label="${t('lang.switch')}">
+          ${icon('globe')}<span>${getLang().toUpperCase()}</span>
+        </button>
         <button class="icon-btn" type="button" data-theme-toggle></button>
         ${accountMenu}
       </div>
@@ -188,6 +206,7 @@ export function renderHeader(activePage) {
 
   renderThemeButton();
   header.querySelector('[data-theme-toggle]').addEventListener('click', toggleTheme);
+  header.querySelector('[data-lang-toggle]').addEventListener('click', () => setLang(getLang() === 'pl' ? 'en' : 'pl'));
 
   const accountBtn = header.querySelector('.account-btn');
   const menu = header.querySelector('.account-menu');
@@ -221,12 +240,13 @@ export function renderHeader(activePage) {
   footer.className = 'site-footer';
   footer.innerHTML = `
     <div class="container footer-inner">
-      <span>BookIt © ${new Date().getFullYear()} <span class="dot">·</span> Good plans, made simple.</span>
+      <span>BookIt © ${new Date().getFullYear()} <span class="dot">·</span> ${t('footer.tagline')}</span>
       <nav class="footer-links" aria-label="Footer">
-        <a href="#">Help center</a><span class="dot">·</span><a href="#">Privacy</a><span class="dot">·</span><a href="#">Terms</a>
+        <a href="/api/docs">${t('footer.api')}</a><span class="dot">·</span><a href="#">${t('footer.help')}</a><span class="dot">·</span><a href="#">${t('footer.privacy')}</a><span class="dot">·</span><a href="#">${t('footer.terms')}</a>
       </nav>
     </div>`;
   document.body.append(footer);
+  applyTranslations();
 }
 
 export function requireLogin({ role } = {}) {
@@ -241,6 +261,7 @@ export function requireLogin({ role } = {}) {
   }
   return user;
 }
+
 const TOAST_ICONS = { success: 'check', error: 'alert', info: 'info' };
 
 export function toast(message, type = 'success') {
@@ -258,7 +279,7 @@ export function toast(message, type = 'success') {
   setTimeout(() => {
     el.classList.add('leaving');
     el.addEventListener('animationend', () => el.remove(), { once: true });
-    setTimeout(() => el.remove(), 400); 
+    setTimeout(() => el.remove(), 400);
   }, 3500);
 }
 
@@ -285,7 +306,7 @@ export async function withLoading(button, fn) {
   }
 }
 
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Go back', danger = true }) {
+export function confirmDialog({ title, message, confirmLabel = t('common.confirm'), cancelLabel = t('common.goBack'), danger = true }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'confirm-dialog';
@@ -307,13 +328,14 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', cancel
     dialog.addEventListener('click', (e) => {
       const button = e.target.closest('[data-answer]');
       if (button) close(button.dataset.answer === 'yes');
-      else if (e.target === dialog) close(false); 
+      else if (e.target === dialog) close(false);
     });
     dialog.addEventListener('cancel', (e) => {
-      e.preventDefault(); 
+      e.preventDefault();
       close(false);
     });
+
     dialog.showModal();
-    dialog.querySelector('[data-answer="no"]').focus(); 
+    dialog.querySelector('[data-answer="no"]').focus();
   });
 }

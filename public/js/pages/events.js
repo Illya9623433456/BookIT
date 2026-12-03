@@ -1,9 +1,10 @@
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { CATEGORIES, escapeHtml, eventCard, icon, renderHeader } from '../ui.js';
 
 renderHeader('events');
 
-const PAGE_SIZE = 12; 
+const PAGE_SIZE = 12;
 const listEl = document.querySelector('#events');
 const chipsEl = document.querySelector('#chips');
 const paginationEl = document.querySelector('#pagination');
@@ -28,7 +29,7 @@ function syncUrl() {
 }
 
 function renderChips() {
-  const chips = [['', 'All'], ...Object.entries(CATEGORIES).map(([key, c]) => [key, c.label])];
+  const chips = [['', t('events.all')], ...Object.entries(CATEGORIES).map(([key, c]) => [key, c.label])];
   chipsEl.innerHTML = chips
     .map(([key, label]) => `<button type="button" class="chip ${state.category === key ? 'active' : ''}" data-category="${key}">${label}</button>`)
     .join('');
@@ -54,17 +55,24 @@ function renderPagination({ page, totalPages }) {
   }
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   paginationEl.innerHTML = `
-    <button type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="Previous page">${icon('arrowLeft')}</button>
+    <button type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="${t('events.prevPage')}">${icon('arrowLeft')}</button>
     ${pages.map((p) => `<button type="button" data-page="${p}" class="${p === page ? 'active' : ''}" ${p === page ? 'aria-current="page"' : ''}>${p}</button>`).join('')}
-    <button type="button" data-page="${page + 1}" ${page === totalPages ? 'disabled' : ''} aria-label="Next page">${icon('arrowRight')}</button>`;
+    <button type="button" data-page="${page + 1}" ${page === totalPages ? 'disabled' : ''} aria-label="${t('events.nextPage')}">${icon('arrowRight')}</button>`;
 }
+
+const emptyBlock = (iconName, title, text) => `
+  <div class="empty" style="grid-column: 1 / -1">
+    <div class="empty-icon">${icon(iconName)}</div>
+    <h2>${title}</h2>
+    <p>${escapeHtml(text)}</p>
+  </div>`;
 
 async function loadEvents() {
   syncUrl();
   renderChips();
   renderSkeletons();
-  titleEl.textContent = 'Finding your next plan';
-  countEl.textContent = 'Loading…';
+  titleEl.textContent = t('events.finding');
+  countEl.textContent = t('events.loading');
 
   const query = new URLSearchParams({ page: state.page, limit: PAGE_SIZE });
   if (state.search) query.set('search', state.search);
@@ -72,23 +80,16 @@ async function loadEvents() {
 
   try {
     const { data, pagination } = await api(`/events?${query}`);
-    titleEl.textContent = 'Discover this week';
-    countEl.textContent = `${pagination.total} event${pagination.total === 1 ? '' : 's'}`;
-    if (data.length === 0) {
-      listEl.innerHTML = `
-        <div class="empty" style="grid-column: 1 / -1">
-          <div class="empty-icon">${icon('search')}</div>
-          <h2>No events found</h2>
-          <p>Try a different search or category.</p>
-        </div>`;
-    } else {
-      listEl.innerHTML = data.map(eventCard).join('');
-    }
+    titleEl.textContent = t('events.discover');
+    countEl.textContent = t('events.count', { count: pagination.total });
+    listEl.innerHTML = data.length
+      ? data.map(eventCard).join('')
+      : emptyBlock('search', t('events.emptyTitle'), t('events.emptyText'));
     renderPagination(pagination);
   } catch (error) {
-    titleEl.textContent = 'Discover this week';
+    titleEl.textContent = t('events.discover');
     countEl.textContent = '';
-    listEl.innerHTML = `<div class="empty" style="grid-column: 1 / -1"><div class="empty-icon">${icon('alert')}</div><h2>Could not load events</h2><p>${escapeHtml(error.message)}</p></div>`;
+    listEl.innerHTML = emptyBlock('alert', t('events.errorTitle'), error.message);
     paginationEl.innerHTML = '';
   }
 }

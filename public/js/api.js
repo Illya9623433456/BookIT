@@ -1,3 +1,5 @@
+import { t, translateApiMessage, translateFieldError } from './i18n.js';
+
 const TOKEN_KEY = 'bookit_token';
 const USER_KEY = 'bookit_user';
 
@@ -42,7 +44,7 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Cannot reach the server. Is it running?');
+    throw new ApiError(0, t('common.offline'));
   }
 
   if (response.status === 204) return null;
@@ -50,7 +52,9 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && token) session.clear();
-    throw new ApiError(response.status, data?.error?.message || 'Something went wrong', data?.error?.details || []);
+    const message = data?.error?.message ? translateApiMessage(data.error.message, response.status) : t('common.somethingWrong');
+    const details = (data?.error?.details ?? []).map(translateFieldError);
+    throw new ApiError(response.status, message, details);
   }
   return data;
 }

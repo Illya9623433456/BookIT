@@ -16,6 +16,7 @@
   </script>
   <script type="module" src="/js/pages/login.js"></script>
 </head>
+<title data-i18n="page.login">Log in – BookIt</title>
 <body>
   <main class="auth-wrap">
     <div class="auth-column">
@@ -23,41 +24,40 @@
         <span class="auth-icon" aria-hidden="true">
           <svg class="icon" viewBox="0 0 24 24"><path d="M3 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
         </span>
-        <h1 id="auth-title">Good to see you again.</h1>
-        <p class="subtitle" id="auth-subtitle">Log in to reserve seats and manage your plans.</p>
+        <h1 id="auth-title"></h1>
+        <p class="subtitle" id="auth-subtitle"></p>
 
         <div class="tabs" role="tablist">
-          <button type="button" role="tab" data-mode="login" class="active">Log in</button>
-          <button type="button" role="tab" data-mode="register">Register</button>
+          <button type="button" role="tab" data-mode="login" class="active" data-i18n="auth.tabLogin">Log in</button>
+          <button type="button" role="tab" data-mode="register" data-i18n="auth.tabRegister">Register</button>
         </div>
 
         <form id="auth-form" novalidate>
           <div id="form-alert"></div>
           <div class="field" data-only="register" hidden>
-            <label for="name">Full name</label>
+            <label for="name" data-i18n="auth.name">Full name</label>
             <input class="input" id="name" name="name" autocomplete="name" placeholder="Alex Morgan" />
           </div>
           <div class="field">
-            <label for="email">Email address</label>
+            <label for="email" data-i18n="auth.email">Email address</label>
             <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com" />
           </div>
           <div class="field">
-            <label for="password">Password</label>
+            <label for="password" data-i18n="auth.password">Password</label>
             <div class="input-wrap">
-              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" />
-              <button type="button" class="input-icon-btn" id="toggle-password" aria-label="Show password"></button>
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" />
+              <button type="button" class="input-icon-btn" id="toggle-password"></button>
             </div>
           </div>
-          <a href="#" class="forgot-link" id="forgot" data-only="login">Forgot password?</a>
-          <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Log in</button>
-          <p class="auth-hint" data-only="login">New around here? Choose Register to get started.</p>
-          <p class="auth-hint" data-only="register" hidden>
-            By creating an account, you agree to our <a href="#">Terms of service</a> and <a href="#">Privacy policy</a>.
-          </p>
+          <a href="#" class="forgot-link" id="forgot" data-only="login" data-i18n="auth.forgot">Forgot password?</a>
+          <button class="btn btn-primary btn-block" type="submit" id="auth-submit"></button>
+          <p class="auth-hint" data-only="login" data-i18n="auth.hint">New around here? Choose Register to get started.</p>
+          <p class="auth-hint" data-only="register" data-i18n-html="auth.terms" hidden></p>
         </form>
       </div>
-      <p class="auth-footnote">Your next great experience is one booking away.</p>
+      <p class="auth-footnote" data-i18n="auth.footnote">Your next great experience is one booking away.</p>
     </div>
   </main>
 </body>
+</html>
 </html>
