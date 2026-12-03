@@ -1,5 +1,6 @@
 # BookIt
 
+[![CI](https://github.com/Illya9623433456/BookIT/actions/workflows/ci.yml/badge.svg)](https://github.com/Illya9623433456/BookIT/actions/workflows/ci.yml)
 Event booking platform – browse events, reserve seats, and manage your bookings.
 Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** frontend, with light and dark mode.
 
