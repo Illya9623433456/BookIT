@@ -3,6 +3,17 @@
 Event booking platform – browse events, reserve seats, and manage your bookings.
 Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** frontend, with light and dark mode.
 
+## Live demo
+
+**https://bookit-jzfy.onrender.com**
+
+- API docs (Swagger UI): https://bookit-jzfy.onrender.com/api/docs
+- Organizer account: `admin@bookit.dev` / `Admin123!` – or register your own guest account
+- Switch the language (🌐 PL/EN) and the theme in the header
+
+> Hosted on Render's free plan: the first request after ~15 minutes of inactivity takes about a minute while the server wakes up.
+> The SQLite database is reset on every restart, so the demo always starts with fresh sample data.
+
 ## Features
 
 - 🔎 Browse events with search, category filters and pagination
