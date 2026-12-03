@@ -18,6 +18,7 @@ Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** fronte
 ## Features
 
 - 🔎 Browse events with search, category filters and pagination
+- 🛡️ Login rate limiting – 5 failed attempts per IP per 15 minutes, then `429 Too Many Requests` with `Retry-After`
 - 🎟️ Reserve 1–10 seats – a reservation is held for 10 minutes until you confirm it
 - ⏰ Unconfirmed reservations expire automatically and the seats go back to the pool
 - 🔒 Registration and login (hashed passwords, JWT), user and admin roles
@@ -92,6 +93,7 @@ The app is available at http://localhost:3000 (Swagger UI at http://localhost:30
 
     npm test
 
+`tests/rateLimit.test.js` | failed logins are limited (429 + `Retry-After`), successful logins do not count, access returns after the window |
 22 API tests written with the built-in `node:test` runner – no extra dependencies.
 Every test file starts the real Express app on a random port with its own in-memory SQLite database,
 so tests never touch `data/bookit.db` and can run in parallel.

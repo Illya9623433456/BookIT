@@ -64,6 +64,11 @@ export const openapiSpec = {
           200: { description: 'Logged in – returns a token', content: json(ref('Session')) },
           400: error('Validation failed'),
           401: error('Invalid email or password'),
+          429: {
+            description: 'Too many failed attempts from this IP (5 per 15 minutes). Successful logins do not count.',
+            headers: { 'Retry-After': { description: 'Seconds until you can try again', schema: { type: 'integer' } } },
+            content: json(ref('Error')),
+          },
         },
       },
     },

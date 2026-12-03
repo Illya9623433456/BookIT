@@ -526,6 +526,7 @@ const messages = {
     },
     apiPatterns: {
       seatsBelowBooked: 'Liczba miejsc nie może być mniejsza niż już zajęte ({count}).',
+      tooManyLogins: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {count} min.',
       onlyPending: 'Można potwierdzić tylko oczekującą rezerwację.',
       alreadyStatus: 'Ta rezerwacja jest już {status}.',
       statuses: { pending: 'oczekująca', confirmed: 'potwierdzona', cancelled: 'anulowana', expired: 'wygasła' },
@@ -535,6 +536,7 @@ const messages = {
       403: 'Nie masz uprawnień do tej akcji.',
       404: 'Nie znaleziono.',
       409: 'Nie można wykonać tej akcji.',
+      429: 'Zbyt wiele prób. Spróbuj ponownie później.',
     },
   },
 };
@@ -589,6 +591,8 @@ export function translateApiMessage(message, status) {
   const below = message.match(/^Cannot set totalSeats below already booked seats \((\d+)\)$/);
   if (below) return t('apiPatterns.seatsBelowBooked', { count: below[1] });
   if (message.startsWith('Only pending bookings can be confirmed')) return t('apiPatterns.onlyPending');
+  const tooMany = message.match(/^Too many failed login attempts\. Try again in (\d+) minutes?\.$/);
+  if (tooMany) return t('apiPatterns.tooManyLogins', { count: tooMany[1] });
   const already = message.match(/^This booking is already (\w+)$/);
   if (already) return t('apiPatterns.alreadyStatus', { status: pl.apiPatterns.statuses[already[1]] ?? already[1] });
 

@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { SqliteEventRepository } from './repositories/SqliteEventRepository.js';
 import { SqliteUserRepository } from './repositories/SqliteUserRepository.js';
 import { SqliteBookingRepository } from './repositories/SqliteBookingRepository.js';
@@ -15,6 +16,7 @@ import { createAuthRouter } from './routes/authRoutes.js';
 import { createBookingRouter } from './routes/bookingRoutes.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { rateLimit } from './middleware/rateLimit.js';
 import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
 import { openapiSpec, swaggerHtml } from './docs/openapi.js';
 
@@ -35,25 +37,40 @@ export function createServices(db, config) {
   };
 }
 
-export function createApp(services) {
+export function createApp(services, { loginRateLimit = { windowMs: 15 * 60_000, max: 5 } } = {}) {
   const app = express();
-  app.disable('x-powered-by'); 
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
   const auth = {
     requireAuth: requireAuth(services.authService),
     requireAdmin: requireRole('admin'),
+    loginLimiter: rateLimit({
+      ...loginRateLimit,
+      skipSuccessfulRequests: true,
+      message: (seconds) => {
+        const minutes = Math.ceil(seconds / 60);
+        return `Too many failed login attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+      },
+    }),
   };
+
   app.use(requestLogger);
   app.use(express.json());
-  app.use(express.static(path.join(__dirname, '..', 'public'))); 
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
-  app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
-    app.get('/api/openapi.json', (req, res) => res.json(openapiSpec));
+  app.get('/api/openapi.json', (req, res) => res.json(openapiSpec));
   app.get('/api/docs', (req, res) => res.type('html').send(swaggerHtml));
+
+  app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
   app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
   app.use('/api/bookings', createBookingRouter(new BookingController(services.bookingService), auth));
+
   app.use('/api', apiNotFound);
   app.use(errorHandler);
+
   return app;
 }

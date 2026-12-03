@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 export const ADMIN = { email: 'admin@test.dev', password: 'Admin123!' };
 export const inDays = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-export async function startTestApp({ holdMinutes = 10 } = {}) {
+export async function startTestApp({ holdMinutes = 10, appOptions } = {}) {
   const db = openDatabase(':memory:');
   const services = createServices(db, {
     jwtSecret: 'test-secret',
@@ -19,7 +19,7 @@ export async function startTestApp({ holdMinutes = 10 } = {}) {
     role: 'admin',
   });
 
-  const server = createApp(services).listen(0);
+  const server = createApp(services, appOptions).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
   async function request(method, path, { token, body } = {}) {
@@ -32,7 +32,7 @@ export async function startTestApp({ holdMinutes = 10 } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : null };
+        return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null };
   }
 
   let userCounter = 0;
