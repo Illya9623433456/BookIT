@@ -17,6 +17,7 @@ Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** fronte
 
 ## Features
 
+- 🖼️ Event cover photos – resized in the browser (canvas) before upload, sent as a raw body (`express.raw`, no multer), file type checked by magic bytes, cached forever thanks to versioned URLs
 - 🎫 QR tickets for confirmed bookings (HMAC-signed code, own QR generator – no extra dependencies) and check-in at the door – a ticket works only once, even if scanned at two doors at the same time
 - 🕒 Waiting list for sold-out events – freed seats are offered automatically to the next person in line (first-fit, in the same transaction)
 - 👥 Guest list per event for the organizer – bookings joined with users, seat summary calculated in SQL
@@ -74,6 +75,9 @@ The raw OpenAPI 3 spec is at `/api/openapi.json` (source: `src/docs/openapi.js`)
 | GET | `/api/bookings/:id/ticket` | owner | QR ticket of a confirmed booking |
 | GET | `/api/tickets/:code` | admin | Check a ticket (valid / used / invalid) |
 | POST | `/api/tickets/:code/check-in` | admin | Let the guest in (only once) |
+| GET | `/api/events/:id/image` | public | Event cover image |
+| PUT | `/api/events/:id/image` | admin | Upload / replace the cover (raw JPEG, PNG or WebP, max 2 MB) |
+| DELETE | `/api/events/:id/image` | admin | Remove the cover |
 
 ## Key decisions
 
@@ -102,6 +106,7 @@ The app is available at http://localhost:3000 (Swagger UI at http://localhost:30
 
     npm test
 
+| `tests/images.test.js` | admin-only upload (401/403/404), image served with `immutable` cache, new URL after replacing, wrong type (415) and too large (413), removed with the event |
 | `tests/tickets.test.js` | ticket only for confirmed bookings, ownership (403), forged code (404), check-in only once, **5 parallel scans → exactly 1 succeeds**, cancelled booking = invalid ticket |
 | `tests/qrcode.test.js` | QR version selection, finder patterns, SVG output |
 | `tests/waitlist.test.js` | joining only when sold out, queue positions, duplicates (409), admin (403), seats offered automatically on cancel, first-fit, leaving (204/404), unconfirmed offer passes to the next person |

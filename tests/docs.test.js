@@ -22,6 +22,7 @@ describe('API docs', () => {
       'GET /events', 'POST /events', 'GET /events/{id}/bookings', 'GET /events/{id}', 'PATCH /events/{id}', 'DELETE /events/{id}',
       'POST /events/{id}/waitlist', 'DELETE /events/{id}/waitlist', 'GET /waitlist/me', 'GET /bookings/{id}/ticket', 'GET /tickets/{code}', 'POST /tickets/{code}/check-in',
       'POST /bookings', 'GET /bookings/me', 'POST /bookings/{id}/confirm', 'POST /bookings/{id}/cancel',
+      'GET /events/{id}/image', 'PUT /events/{id}/image', 'DELETE /events/{id}/image',
     ]) {
       assert.ok(documented.includes(route), `${route} is missing in the docs`);
     }

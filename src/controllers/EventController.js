@@ -27,4 +27,17 @@ export class EventController {
     await this.eventService.deleteEvent(req.params.id);
     res.status(204).end();
   };
+
+  getImage = async (req, res) => {
+    const image = await this.eventService.getImage(req.params.id);
+    res.set('Cache-Control', 'public, max-age=31536000, immutable').type(image.mime).send(image.data);
+  };
+
+  setImage = async (req, res) => {
+    res.json(await this.eventService.setImage(req.params.id, req.body));
+  };
+
+  removeImage = async (req, res) => {
+    res.json(await this.eventService.removeImage(req.params.id));
+  };
 }

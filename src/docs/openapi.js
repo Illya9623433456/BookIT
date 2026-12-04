@@ -48,6 +48,50 @@ export const openapiSpec = {
       },
     },
 
+        '/events/{id}/image': {
+      parameters: [idParam('Event')],
+      get: {
+        tags: ['Events'],
+        summary: 'Event cover image',
+        description: 'Public. The URL in `imageUrl` changes with every upload, so the image can be cached forever.',
+        responses: {
+          200: { description: 'The image', content: { 'image/*': { schema: { type: 'string', format: 'binary' } } } },
+          404: error('No image'),
+        },
+      },
+      put: {
+        tags: ['Events'],
+        summary: 'Upload or replace the cover image (admin)',
+        description: 'Send the raw file as the request body with its Content-Type. JPEG, PNG or WebP, max 2 MB.',
+        security: secured,
+        requestBody: {
+          required: true,
+          content: Object.fromEntries(
+            ['image/jpeg', 'image/png', 'image/webp'].map((type) => [type, { schema: { type: 'string', format: 'binary' } }])
+          ),
+        },
+        responses: {
+          200: { description: 'Event with the new imageUrl', content: json(ref('Event')) },
+          401: error('Not logged in'),
+          403: error('Admins only'),
+          404: error('Event not found'),
+          413: error('Image is larger than 2 MB'),
+          415: error('Not a JPEG, PNG or WebP file'),
+        },
+      },
+      delete: {
+        tags: ['Events'],
+        summary: 'Remove the cover image (admin)',
+        security: secured,
+        responses: {
+          200: { description: 'Event with imageUrl = null', content: json(ref('Event')) },
+          401: error('Not logged in'),
+          403: error('Admins only'),
+          404: error('Event not found'),
+        },
+      },
+    },
+
     '/events/{id}/bookings': {
       parameters: [idParam('Event')],
       get: {
@@ -389,6 +433,7 @@ export const openapiSpec = {
           startsAt: { type: 'string', format: 'date-time' },
           totalSeats: { type: 'integer', example: 50 },
           availableSeats: { type: 'integer', example: 12 },
+          imageUrl: { type: 'string', nullable: true, example: '/api/events/1/image?v=m4b2x9k1' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },

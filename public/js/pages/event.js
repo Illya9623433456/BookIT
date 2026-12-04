@@ -96,9 +96,9 @@ function render(event, waitEntry) {
   document.title = `${event.title} – BookIt`;
   content.innerHTML = `
     <article class="card event-hero">
-      <div class="details-cover" style="${coverStyle(event)}">
+      <div class="details-cover ${event.imageUrl ? 'has-photo' : ''}" style="${coverStyle(event)}">
         <span class="cover-tag">${cat.label}</span>
-        ${coverIcon(event.category)}
+        ${event.imageUrl ? '' : coverIcon(event.category)}
       </div>
       <div class="event-hero-body">
         <span class="tag">${cat.label}</span>

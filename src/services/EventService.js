@@ -1,8 +1,18 @@
-import { NotFoundError, ConflictError, ValidationError } from '../errors/AppError.js';
+import { AppError, NotFoundError, ConflictError, ValidationError } from '../errors/AppError.js';
 import { validateEventInput, EVENT_CATEGORIES } from '../validators/eventValidator.js';
 
 const DEFAULT_LIMIT = 9;
 const MAX_LIMIT = 50;
+
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_IMAGE_SIZE = '2mb';
+
+function detectImageType(buffer) {
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
 
 export class EventService {
   constructor(eventRepository) {
@@ -55,6 +65,7 @@ export class EventService {
   async updateEvent(id, input) {
     const event = await this.getEvent(id);
     const changes = validateEventInput(input, { partial: true });
+
     if (changes.totalSeats !== undefined) {
       const booked = event.totalSeats - event.availableSeats;
       if (changes.totalSeats < booked) {
@@ -62,7 +73,26 @@ export class EventService {
       }
       changes.availableSeats = changes.totalSeats - booked;
     }
+
     return this.eventRepository.update(event.id, changes);
+  }
+
+  async getImage(id) {
+    const image = await this.eventRepository.findImage(this.#parseId(id));
+    if (!image) throw new NotFoundError('Image');
+    return image;
+  }
+
+  async setImage(id, body) {
+    const event = await this.getEvent(id);
+    const mime = Buffer.isBuffer(body) && body.length > 0 ? detectImageType(body) : null;
+    if (!mime) throw new AppError('Image must be a JPEG, PNG or WebP file', 415);
+    return this.eventRepository.saveImage(event.id, { mime, data: body });
+  }
+
+  async removeImage(id) {
+    const event = await this.getEvent(id);
+    return this.eventRepository.deleteImage(event.id);
   }
 
   async deleteEvent(id) {

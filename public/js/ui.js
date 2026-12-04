@@ -50,7 +50,10 @@ export const icon = (name) =>
 export const coverStyle = (event) => {
   const { gradients } = category(event.category);
   const variant = Math.floor((Math.max(1, event.id) - 1) / 3) % gradients.length;
-  return `background: linear-gradient(120deg, ${gradients[variant]})`;
+  const gradient = `linear-gradient(120deg, ${gradients[variant]})`;
+  if (!event.imageUrl) return `background: ${gradient}`;
+  const shade = 'linear-gradient(180deg, rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0) 45%, rgba(15, 23, 42, 0.25))';
+  return `background: ${shade}, url('${event.imageUrl}') center / cover no-repeat, ${gradient}`;
 };
 
 export const coverIcon = (key) =>
@@ -90,9 +93,9 @@ export function eventCard(event, index = 0) {
 
   return `
     <article class="card event-card" style="--i: ${index}">
-      <a href="${url}" class="event-cover" style="${coverStyle(event)}" aria-label="${escapeHtml(event.title)}">
+      <a href="${url}" class="event-cover ${event.imageUrl ? 'has-photo' : ''}" style="${coverStyle(event)}" aria-label="${escapeHtml(event.title)}">
         <span class="cover-tag">${cat.label}</span>
-        ${coverIcon(event.category)}
+        ${event.imageUrl ? '' : coverIcon(event.category)}
       </a>
       <div class="card-body">
         <h3><a href="${url}">${escapeHtml(event.title)}</a></h3>

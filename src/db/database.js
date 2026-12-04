@@ -51,8 +51,15 @@ const SCHEMA = `
     updated_at TEXT    NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_waitlist_queue ON waitlist (event_id, status, id);
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_one_per_user ON waitlist (user_id, event_id) WHERE status = 'waiting';
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_one_per_user ON waitlist (user_id, event_id) WHERE status = 'waiting'; 
+  CREATE TABLE IF NOT EXISTS event_images (
+    event_id   INTEGER PRIMARY KEY REFERENCES events (id) ON DELETE CASCADE,
+    mime       TEXT    NOT NULL,
+    data       BLOB    NOT NULL,
+    updated_at TEXT    NOT NULL
+  );
   `;
+
 
 export function openDatabase(dbPath) {
   if (dbPath !== ':memory:') {

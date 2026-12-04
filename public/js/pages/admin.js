@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { locale, t } from '../i18n.js';
 import {
-  CATEGORIES, confirmDialog, escapeHtml, eventCard, formatDate, formatShortDay, getParam, icon, renderHeader, requireLogin,
+  CATEGORIES, confirmDialog, coverStyle, escapeHtml, eventCard, formatDate, formatShortDay, getParam, icon, renderHeader, requireLogin,
   showFieldErrors, toast, withLoading,
 } from '../ui.js';
 import { datePicker, timePicker } from '../pickers.js';
@@ -15,6 +15,8 @@ const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><pa
 const TRASH_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
 
 const TICKET_CODE = /BK-\d{4,}-[A-Za-z0-9_-]{12}/;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_MAX_SIDE = 1600;
 const formatTime = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 function toIso(date, time) {
@@ -266,6 +268,100 @@ function openScanner({ initialCode = '', onChange } = {}) {
   else input.focus();
 }
 
+async function prepareImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const quality of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (blob && blob.size <= 1.8 * 1024 * 1024) return blob;
+  }
+  throw new Error(t('admin.imageInvalid'));
+}
+
+function imageField(container, onChange) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = IMAGE_TYPES.join(',');
+  input.hidden = true;
+  let state = { file: null, previewUrl: null, remove: false, existingUrl: null };
+
+  function render() {
+    const url = state.previewUrl ?? (state.remove ? null : state.existingUrl);
+    container.classList.toggle('has-image', Boolean(url));
+    container.innerHTML = url
+      ? `<div class="image-preview" style="background-image: url('${url}')"></div>
+         <div class="image-actions">
+           ${state.file ? `<span class="image-note">${t('admin.imageNew')}</span>` : ''}
+           <button type="button" class="btn-action" data-pick>${icon('grid')}<span>${t('admin.imageChange')}</span></button>
+           <button type="button" class="btn-action danger" data-clear>${CLOSE_ICON}<span>${t('admin.imageRemove')}</span></button>
+         </div>`
+      : `<button type="button" class="image-drop" data-pick>
+           ${icon('sparkles')}
+           <span>${t('admin.imageDrop')}</span>
+         </button>`;
+    container.append(input);
+    onChange();
+  }
+
+  async function useFile(file) {
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) {
+      toast(t('admin.imageInvalid'), 'error');
+      return;
+    }
+    try {
+      const blob = await prepareImage(file);
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state = { ...state, file: blob, previewUrl: URL.createObjectURL(blob), remove: false };
+      render();
+    } catch {
+      toast(t('admin.imageInvalid'), 'error');
+    }
+  }
+
+  container.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pick]')) input.click();
+    if (e.target.closest('[data-clear]')) {
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state = { ...state, file: null, previewUrl: null, remove: Boolean(state.existingUrl) };
+      render();
+    }
+  });
+  input.addEventListener('change', () => {
+    useFile(input.files[0]);
+    input.value = '';
+  });
+  container.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    container.classList.add('dragging');
+  });
+  container.addEventListener('dragleave', () => container.classList.remove('dragging'));
+  container.addEventListener('drop', (e) => {
+    e.preventDefault();
+    container.classList.remove('dragging');
+    useFile(e.dataTransfer.files[0]);
+  });
+
+  return {
+    reset(existingUrl = null) {
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+      state = { file: null, previewUrl: null, remove: false, existingUrl };
+      render();
+    },
+    previewUrl: () => state.previewUrl ?? (state.remove ? null : state.existingUrl),
+    async save(eventId) {
+      if (state.file) return api(`/events/${eventId}/image`, { method: 'PUT', body: state.file });
+      if (state.remove) return api(`/events/${eventId}/image`, { method: 'DELETE' });
+      return null;
+    },
+  };
+}
+
 function init() {
   const form = document.querySelector('#event-form');
   const tableBody = document.querySelector('#events-table');
@@ -292,6 +388,7 @@ function init() {
 
   const dateField = datePicker(document.querySelector('#date-picker'));
   const timeField = timePicker(document.querySelector('#time-picker'));
+  const image = imageField(document.querySelector('#image-field'), () => renderPreview());
 
   function renderPreview() {
     const total = Number(form.totalSeats.value) || 50;
@@ -306,6 +403,7 @@ function init() {
       startsAt: toIso(form.startsAt.value, form.startTime.value) || fallbackDate,
       totalSeats: total,
       availableSeats: Math.max(0, total - booked),
+      imageUrl: image.previewUrl(),
     });
   }
   form.addEventListener('input', renderPreview);
@@ -345,6 +443,7 @@ function init() {
 
   function resetToCreate() {
     form.reset();
+    image.reset();
     form.startsAt.value = '';
     form.startTime.value = '19:00';
     dateField.refresh();
@@ -356,6 +455,7 @@ function init() {
   function startEdit(event) {
     const { date, time } = fromIso(event.startsAt);
     form.reset();
+    image.reset(event.imageUrl);
     fillForm({
       title: event.title,
       description: event.description,
@@ -403,7 +503,7 @@ function init() {
         const title = escapeHtml(event.title);
         return `
           <tr data-id="${event.id}" style="--i: ${index}">
-            <td class="title-cell">${title}</td>
+            <td class="title-cell"><div class="title-with-thumb"><div class="table-thumb" style="${coverStyle(event)}"></div><div>${title}</div></div></td>
             <td class="col-date">${formatDate(event.startsAt)}</td>
             <td>
               <span class="seats-count">${booked} / ${event.totalSeats}</span>
@@ -453,21 +553,29 @@ function init() {
     };
 
     withLoading(submit, async () => {
+      let saved;
       try {
-        if (editing) {
-          await api(`/events/${editing.id}`, { method: 'PATCH', body });
-          toast(t('admin.saved'));
-        } else {
-          await api('/events', { method: 'POST', body });
-          localStorage.removeItem(DRAFT_KEY);
-          toast(t('admin.published'));
-        }
-        resetToCreate();
-        await load();
+        saved = editing
+          ? await api(`/events/${editing.id}`, { method: 'PATCH', body })
+          : await api('/events', { method: 'POST', body });
       } catch (error) {
         if (error.details.length) showFieldErrors(form, error.details);
         else alertBox.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+        return;
       }
+      try {
+        await image.save(saved.id);
+      } catch (error) {
+        toast(t('admin.imageUploadFailed', { error: error.message }), 'error');
+      }
+      if (editing) {
+        toast(t('admin.saved'));
+      } else {
+        localStorage.removeItem(DRAFT_KEY);
+        toast(t('admin.published'));
+      }
+      resetToCreate();
+      await load();
     });
   });
 
@@ -524,6 +632,7 @@ function init() {
   const scanButton = document.querySelector('#scan-ticket');
   scanButton.innerHTML = `${icon('ticket')}<span>${t('tickets.scan.open')}</span>`;
   scanButton.addEventListener('click', () => openScanner({ onChange: load }));
+  image.reset();
   setMode(null);
   renderPreview();
   load().then(() => {

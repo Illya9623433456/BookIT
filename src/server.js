@@ -15,7 +15,11 @@ const expiryTimer = setInterval(async () => {
 }, 30_000);
 expiryTimer.unref();
 
-const server = app.listen(config.port, () => {
+const server = app.listen(config.port, (error) => {
+  if (error) {
+    console.error(`❌ Cannot start on port ${config.port}: ${error.code === 'EADDRINUSE' ? 'the port is already in use (is Docker running?)' : error.message}`);
+    process.exit(1);
+  }
   console.log(`BookIt running on http://localhost:${config.port}`);
 });
 
