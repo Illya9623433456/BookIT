@@ -10,10 +10,12 @@ import { EventService } from './services/EventService.js';
 import { AuthService } from './services/AuthService.js';
 import { BookingService } from './services/BookingService.js';
 import { WaitlistService } from './services/WaitlistService.js';
+import { TicketService } from './services/TicketService.js';
 import { EventController } from './controllers/EventController.js';
 import { AuthController } from './controllers/AuthController.js';
 import { BookingController } from './controllers/BookingController.js';
 import { WaitlistController } from './controllers/WaitlistController.js';
+import { TicketController } from './controllers/TicketController.js';
 import { createEventRouter } from './routes/eventRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createBookingRouter } from './routes/bookingRoutes.js';
@@ -40,6 +42,7 @@ export function createServices(db, config) {
     authService: new AuthService(userRepository, config),
     bookingService: new BookingService(bookingRepository, { holdMinutes: config.bookingHoldMinutes }),
     waitlistService: new WaitlistService(waitlistRepository, bookingRepository),
+    ticketService: new TicketService(bookingRepository, { secret: config.jwtSecret }),
   };
 }
 
@@ -73,12 +76,16 @@ export function createApp(services, { loginRateLimit = { windowMs: 15 * 60_000, 
 
   const bookingController = new BookingController(services.bookingService);
   const waitlistController = new WaitlistController(services.waitlistService);
+  const ticketController = new TicketController(services.ticketService);
 
   app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
   app.get('/api/events/:id/bookings', auth.requireAuth, auth.requireAdmin, bookingController.listForEvent);
   app.post('/api/events/:id/waitlist', auth.requireAuth, waitlistController.join);
   app.delete('/api/events/:id/waitlist', auth.requireAuth, waitlistController.leave);
   app.get('/api/waitlist/me', auth.requireAuth, waitlistController.listMine);
+  app.get('/api/bookings/:id/ticket', auth.requireAuth, ticketController.show);
+  app.get('/api/tickets/:code', auth.requireAuth, auth.requireAdmin, ticketController.verify);
+  app.post('/api/tickets/:code/check-in', auth.requireAuth, auth.requireAdmin, ticketController.checkIn);
   app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
   app.use('/api/bookings', createBookingRouter(bookingController, auth));
 

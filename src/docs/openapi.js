@@ -11,6 +11,13 @@ const idParam = (what) => ({
   schema: { type: 'integer', minimum: 1 },
 });
 const secured = [{ bearerAuth: [] }];
+const codeParam = {
+  name: 'code',
+  in: 'path',
+  required: true,
+  description: 'Ticket code from the QR code',
+  schema: { type: 'string', example: 'BK-1202-x3Jk9_aQ2LmZ' },
+};
 
 export const openapiSpec = {
   openapi: '3.0.3',
@@ -29,6 +36,7 @@ export const openapiSpec = {
     { name: 'Events', description: 'Public list and details; create / edit / delete for admins' },
     { name: 'Bookings', description: 'Reserve, confirm and cancel seats (logged-in users)' },
     { name: 'Waiting list', description: 'Queue for sold-out events – freed seats are offered automatically' },
+    { name: 'Tickets', description: 'QR tickets for confirmed bookings and check-in at the door' },
   ],
 
   paths: {
@@ -269,6 +277,54 @@ export const openapiSpec = {
         },
       },
     },
+        '/bookings/{id}/ticket': {
+      parameters: [idParam('Booking')],
+      get: {
+        tags: ['Tickets'],
+        summary: 'Get the QR ticket of my confirmed booking',
+        description:
+          'The code is signed with HMAC-SHA256, so it cannot be guessed or forged. ' +
+          'The QR code (SVG) contains a link that opens the check-in screen for the organizer.',
+        security: secured,
+        responses: {
+          200: { description: 'Ticket', content: json(ref('Ticket')) },
+          401: error('Not logged in'),
+          403: error('Not your booking'),
+          404: error('Booking not found'),
+          409: error('Booking is not confirmed'),
+        },
+      },
+    },
+    '/tickets/{code}': {
+      parameters: [codeParam],
+      get: {
+        tags: ['Tickets'],
+        summary: 'Check a ticket (organizer)',
+        security: secured,
+        responses: {
+          200: { description: 'Ticket status: valid, used or invalid', content: json(ref('TicketCheck')) },
+          401: error('Not logged in'),
+          403: error('Admins only'),
+          404: error('Unknown or forged code'),
+        },
+      },
+    },
+    '/tickets/{code}/check-in': {
+      parameters: [codeParam],
+      post: {
+        tags: ['Tickets'],
+        summary: 'Let the guest in (organizer)',
+        description: 'Atomic – if the same ticket is scanned twice at the same time, only one check-in succeeds.',
+        security: secured,
+        responses: {
+          200: { description: 'Guest checked in', content: json(ref('TicketCheck')) },
+          401: error('Not logged in'),
+          403: error('Admins only'),
+          404: error('Unknown or forged code'),
+          409: error('Ticket already used or booking cancelled'),
+        },
+      },
+    },
   },
 
   components: {
@@ -415,6 +471,7 @@ export const openapiSpec = {
                 seats: { type: 'integer' },
                 status: { type: 'string', enum: ['pending', 'confirmed', 'cancelled', 'expired'] },
                 expiresAt: { type: 'string', format: 'date-time', nullable: true },
+                checkedInAt: { type: 'string', format: 'date-time', nullable: true },
                 createdAt: { type: 'string', format: 'date-time' },
                 updatedAt: { type: 'string', format: 'date-time' },
                 guest: ref('User'),
@@ -423,9 +480,28 @@ export const openapiSpec = {
           },
         },
       },
-            WaitlistInput: {
+      WaitlistInput: {
         type: 'object',
         properties: { seats: { type: 'integer', minimum: 1, maximum: 10, default: 1 } },
+      },
+            Ticket: {
+        type: 'object',
+        properties: {
+          code: { type: 'string', example: 'BK-1202-x3Jk9_aQ2LmZ' },
+          url: { type: 'string', example: 'https://bookit-jzfy.onrender.com/admin.html?ticket=BK-1202-x3Jk9_aQ2LmZ' },
+          qrSvg: { type: 'string', description: 'QR code as an SVG image' },
+          booking: ref('Booking'),
+        },
+      },
+      TicketCheck: {
+        type: 'object',
+        properties: {
+          code: { type: 'string' },
+          status: { type: 'string', enum: ['valid', 'used', 'invalid'] },
+          booking: {
+            allOf: [ref('Booking'), { type: 'object', properties: { guest: ref('User') } }],
+          },
+        },
       },
       WaitlistEntry: {
         type: 'object',
@@ -458,6 +534,7 @@ export const openapiSpec = {
           status: { type: 'string', enum: ['pending', 'confirmed', 'cancelled', 'expired'] },
           expiresAt: { type: 'string', format: 'date-time', nullable: true, description: 'Deadline to confirm a pending booking' },
           fromWaitlist: { type: 'boolean', description: 'Created automatically from the waiting list' },
+          checkedInAt: { type: 'string', format: 'date-time', nullable: true, description: 'When the guest entered the event' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
           event: {

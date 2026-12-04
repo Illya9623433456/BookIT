@@ -33,6 +33,7 @@ const SCHEMA = `
     seats      INTEGER NOT NULL CHECK (seats BETWEEN 1 AND 10),
     status     TEXT    NOT NULL CHECK (status IN ('pending', 'confirmed', 'cancelled', 'expired')),
     expires_at TEXT,
+    checked_in_at TEXT,
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL
   );
@@ -61,7 +62,15 @@ export function openDatabase(dbPath) {
   db.exec('PRAGMA foreign_keys = ON;'); 
   db.exec('PRAGMA journal_mode = WAL;'); 
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name);
+  if (!columns.includes('checked_in_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
+  }
 }
 
 export function transaction(db, fn) {

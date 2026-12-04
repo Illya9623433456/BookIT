@@ -9,6 +9,7 @@ const toBooking = (row) =>
     seats: row.seats,
     status: row.status,
     expiresAt: row.expires_at,
+    checkedInAt: row.checked_in_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     fromWaitlist: Boolean(row.from_waitlist),
@@ -45,7 +46,7 @@ export class SqliteBookingRepository {
   async findByEvent(eventId) {
     return this.#db
       .prepare(
-        `SELECT b.id, b.seats, b.status, b.expires_at, b.created_at, b.updated_at,
+        `SELECT b.id, b.seats, b.status, b.expires_at, b.checked_in_at, b.created_at, b.updated_at,
                 u.id AS guest_id, u.name AS guest_name, u.email AS guest_email
          FROM bookings b JOIN users u ON u.id = b.user_id
          WHERE b.event_id = ?
@@ -57,10 +58,36 @@ export class SqliteBookingRepository {
         seats: row.seats,
         status: row.status,
         expiresAt: row.expires_at,
+        checkedInAt: row.checked_in_at,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         guest: { id: row.guest_id, name: row.guest_name, email: row.guest_email },
       }));
+  }
+
+  async findTicket(id) {
+    const row = this.#db
+      .prepare(
+        `SELECT b.*, e.title AS event_title, e.category AS event_category,
+                e.location AS event_location, e.starts_at AS event_starts_at,
+                u.name AS guest_name, u.email AS guest_email
+         FROM bookings b
+         JOIN events e ON e.id = b.event_id
+         JOIN users u ON u.id = b.user_id
+         WHERE b.id = ?`
+      )
+      .get(id);
+    if (!row) return null;
+    return { ...toBooking(row), guest: { id: row.user_id, name: row.guest_name, email: row.guest_email } };
+  }
+
+  async checkIn(id) {
+    const { changes } = this.#db
+      .prepare(
+        "UPDATE bookings SET checked_in_at = ?, updated_at = ? WHERE id = ? AND status = 'confirmed' AND checked_in_at IS NULL"
+      )
+      .run(nowIso(), nowIso(), id);
+    return changes > 0;
   }
 
   async summaryForEvent(eventId) {

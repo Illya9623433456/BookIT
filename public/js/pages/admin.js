@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { t } from '../i18n.js';
+import { locale, t } from '../i18n.js';
 import {
   CATEGORIES, confirmDialog, escapeHtml, eventCard, formatDate, formatShortDay, getParam, icon, renderHeader, requireLogin,
   showFieldErrors, toast, withLoading,
@@ -13,6 +13,9 @@ const EDIT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><pat
 const GUESTS_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 const TRASH_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
+
+const TICKET_CODE = /BK-\d{4,}-[A-Za-z0-9_-]{12}/;
+const formatTime = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 function toIso(date, time) {
   if (!date) return '';
@@ -36,13 +39,14 @@ function renderGuests({ event, summary, bookings }) {
     [event.availableSeats, t('admin.guests.free')],
     [summary.guests, t('admin.guests.people')],
   ];
-  const waitingHtml = summary.waiting
-    ? `<p class="guest-waiting">${GUESTS_ICON} ${t('admin.guests.waiting', { count: summary.waiting })}</p>`
-    : '';
+  const checkedInSeats = bookings.filter((b) => b.checkedInAt).reduce((sum, b) => sum + b.seats, 0);
+  const waitingHtml = [
+    checkedInSeats ? `<p class="guest-waiting guest-arrived">${icon('check')} ${t('admin.guests.checkedIn', { count: checkedInSeats })}</p>` : '',
+    summary.waiting ? `<p class="guest-waiting">${GUESTS_ICON} ${t('admin.guests.waiting', { count: summary.waiting })}</p>` : '',
+  ].join('');
   const statsHtml = `<div class="guest-stats">${stats
     .map(([value, label]) => `<div class="guest-stat"><strong>${value}</strong><span>${label}</span></div>`)
     .join('')}</div>${waitingHtml}`;
-    
 
   if (bookings.length === 0) {
     return `${statsHtml}
@@ -66,7 +70,11 @@ function renderGuests({ event, summary, bookings }) {
               </div>
               <div class="guest-meta">
                 <span class="guest-seats">${t('admin.guests.seats', { count: booking.seats })}</span>
-                <span class="badge badge-${booking.status}">${t(`bookings.status.${booking.status}`)}</span>
+                ${
+                  booking.checkedInAt
+                    ? `<span class="badge badge-arrived">${t('admin.guests.arrived', { time: formatTime(booking.checkedInAt) })}</span>`
+                    : `<span class="badge badge-${booking.status}">${t(`bookings.status.${booking.status}`)}</span>`
+                }
               </div>
             </li>`
         )
@@ -108,6 +116,154 @@ async function openGuests(event) {
   } catch (error) {
     body.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
   }
+}
+
+function ticketResult(ticket, justAdmitted = false) {
+  const { booking, status } = ticket;
+  const headline = {
+    valid: t('tickets.scan.valid'),
+    used: justAdmitted ? t('tickets.scan.admitted') : t('tickets.scan.used', { time: formatTime(booking.checkedInAt ?? booking.updatedAt) }),
+    invalid: t('tickets.scan.invalid'),
+  }[status];
+  const tone = justAdmitted ? 'admitted' : status;
+  return `
+    <div class="ticket-check ticket-check-${tone}">
+      <div class="ticket-check-icon">${icon(status === 'invalid' || (status === 'used' && !justAdmitted) ? 'alert' : 'check')}</div>
+      <div class="ticket-check-info">
+        <strong>${headline}</strong>
+        <p>${icon('user')} ${escapeHtml(booking.guest.name)} · ${escapeHtml(booking.guest.email)}</p>
+        <p>${icon('calendar')} ${escapeHtml(booking.event.title)} · ${formatDate(booking.event.startsAt)}</p>
+        <p>${icon('ticket')} ${t('admin.guests.seats', { count: booking.seats })} · #BK-${1000 + booking.id}</p>
+      </div>
+      ${
+        status === 'valid'
+          ? `<button type="button" class="btn btn-primary btn-block" data-admit>${icon('check')} ${t('tickets.scan.admit', { count: booking.seats })}</button>`
+          : ''
+      }
+    </div>`;
+}
+
+function openScanner({ initialCode = '', onChange } = {}) {
+  const canUseCamera = 'BarcodeDetector' in window && Boolean(navigator.mediaDevices?.getUserMedia);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'guests-dialog scan-dialog';
+  dialog.innerHTML = `
+    <div class="guests-head">
+      <div>
+        <p class="eyebrow">${t('tickets.scan.eyebrow')}</p>
+        <h2>${t('tickets.scan.title')}</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="${t('admin.guests.close')}">${CLOSE_ICON}</button>
+    </div>
+    <div class="guests-body">
+      <form class="scan-form" novalidate>
+        <label class="field-label" for="ticket-code">${t('tickets.scan.codeLabel')}</label>
+        <div class="scan-row">
+          <input class="input" id="ticket-code" name="code" placeholder="BK-1234-…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <button type="submit" class="btn btn-primary">${t('tickets.scan.check')}</button>
+        </div>
+        ${canUseCamera ? `<button type="button" class="btn btn-outline btn-block" data-camera>${icon('eye')} <span>${t('tickets.scan.camera')}</span></button>` : ''}
+        <video class="scan-video" playsinline muted hidden></video>
+        <p class="hold-sub">${t('tickets.scan.tip')}</p>
+      </form>
+      <div class="scan-result" aria-live="polite"></div>
+    </div>`;
+  document.body.append(dialog);
+
+  const form = dialog.querySelector('.scan-form');
+  const input = form.code;
+  const result = dialog.querySelector('.scan-result');
+  const video = dialog.querySelector('.scan-video');
+  const cameraButton = dialog.querySelector('[data-camera]');
+  let stream = null;
+  let current = null;
+
+  function stopCamera() {
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = null;
+    video.hidden = true;
+    if (cameraButton) cameraButton.querySelector('span').textContent = t('tickets.scan.camera');
+  }
+
+  const close = () => {
+    stopCamera();
+    dialog.close();
+    dialog.remove();
+  };
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog || e.target.closest('[data-close]')) close();
+  });
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
+
+  async function check(raw) {
+    const code = (String(raw).match(TICKET_CODE) ?? [String(raw).trim()])[0];
+    if (!code) return;
+    input.value = code;
+    result.innerHTML = `<p class="muted-note">${t('admin.guests.loading')}</p>`;
+    try {
+      current = await api(`/tickets/${encodeURIComponent(code)}`);
+      result.innerHTML = ticketResult(current);
+    } catch (error) {
+      current = null;
+      result.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+    }
+  }
+
+  async function scanLoop(detector) {
+    if (!stream) return;
+    try {
+      const [found] = await detector.detect(video);
+      if (found) {
+        stopCamera();
+        await check(found.rawValue);
+        return;
+      }
+    } catch {}
+    setTimeout(() => scanLoop(detector), 250);
+  }
+
+  cameraButton?.addEventListener('click', async () => {
+    if (stream) return stopCamera();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
+      cameraButton.querySelector('span').textContent = t('tickets.scan.stopCamera');
+      scanLoop(new window.BarcodeDetector({ formats: ['qr_code'] }));
+    } catch {
+      stopCamera();
+      toast(t('tickets.scan.cameraError'), 'error');
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    check(input.value);
+  });
+
+  result.addEventListener('click', (e) => {
+    const admitButton = e.target.closest('[data-admit]');
+    if (!admitButton || !current) return;
+    withLoading(admitButton, async () => {
+      try {
+        current = await api(`/tickets/${encodeURIComponent(current.code)}/check-in`, { method: 'POST' });
+        result.innerHTML = ticketResult(current, true);
+        toast(t('tickets.scan.admitted'));
+        onChange?.();
+      } catch (error) {
+        toast(error.message, 'error');
+        await check(current.code);
+      }
+    });
+  });
+
+  dialog.showModal();
+  if (initialCode) check(initialCode);
+  else input.focus();
 }
 
 function init() {
@@ -364,6 +520,10 @@ function init() {
 
   const editId = Number(getParam('edit'));
   const guestsId = Number(getParam('guests'));
+  const ticketCode = getParam('ticket');
+  const scanButton = document.querySelector('#scan-ticket');
+  scanButton.innerHTML = `${icon('ticket')}<span>${t('tickets.scan.open')}</span>`;
+  scanButton.addEventListener('click', () => openScanner({ onChange: load }));
   setMode(null);
   renderPreview();
   load().then(() => {
@@ -372,6 +532,7 @@ function init() {
     else restoreDraft();
     const toShow = events.find((ev) => ev.id === guestsId);
     if (toShow) openGuests(toShow);
+    if (ticketCode) openScanner({ initialCode: ticketCode, onChange: load });
   });
 }
 

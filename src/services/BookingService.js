@@ -54,6 +54,9 @@ export class BookingService {
     if (!['pending', 'confirmed'].includes(booking.status)) {
       throw new ConflictError(`This booking is already ${booking.status}`);
     }
+    if (booking.checkedInAt) {
+      throw new ConflictError('This booking was already used to enter the event');
+    }
     return this.bookingRepository.release(booking.id, 'cancelled');
   }
 
