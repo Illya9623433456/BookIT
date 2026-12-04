@@ -11,6 +11,7 @@ const toBooking = (row) =>
     expiresAt: row.expires_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    fromWaitlist: Boolean(row.from_waitlist),
     ...(row.event_title !== undefined && {
       event: {
         id: row.event_id,
@@ -24,18 +25,24 @@ const toBooking = (row) =>
 
 const SELECT_WITH_EVENT = `
   SELECT b.*, e.title AS event_title, e.category AS event_category,
-         e.location AS event_location, e.starts_at AS event_starts_at
+         e.location AS event_location, e.starts_at AS event_starts_at,
+         EXISTS (SELECT 1 FROM waitlist w WHERE w.booking_id = b.id) AS from_waitlist
   FROM bookings b JOIN events e ON e.id = b.event_id`;
 
 export class SqliteBookingRepository {
   #db;
-  constructor(db) {
+  #holdMinutes;
+
+  constructor(db, { holdMinutes = 10 } = {}) {
     this.#db = db;
+    this.#holdMinutes = holdMinutes;
   }
+
   async findById(id) {
     return toBooking(this.#db.prepare(`${SELECT_WITH_EVENT} WHERE b.id = ?`).get(id)) ?? null;
   }
-    async findByEvent(eventId) {
+
+  async findByEvent(eventId) {
     return this.#db
       .prepare(
         `SELECT b.id, b.seats, b.status, b.expires_at, b.created_at, b.updated_at,
@@ -62,7 +69,8 @@ export class SqliteBookingRepository {
         `SELECT e.id, e.title, e.starts_at, e.total_seats, e.available_seats,
                 COALESCE(SUM(CASE WHEN b.status = 'confirmed' THEN b.seats END), 0) AS confirmed_seats,
                 COALESCE(SUM(CASE WHEN b.status = 'pending' THEN b.seats END), 0) AS pending_seats,
-                COUNT(DISTINCT CASE WHEN b.status IN ('pending', 'confirmed') THEN b.user_id END) AS guests
+                COUNT(DISTINCT CASE WHEN b.status IN ('pending', 'confirmed') THEN b.user_id END) AS guests,
+                (SELECT COUNT(*) FROM waitlist w WHERE w.event_id = e.id AND w.status = 'waiting') AS waiting
          FROM events e LEFT JOIN bookings b ON b.event_id = e.id
          WHERE e.id = ?
          GROUP BY e.id`
@@ -81,9 +89,11 @@ export class SqliteBookingRepository {
         confirmedSeats: row.confirmed_seats,
         pendingSeats: row.pending_seats,
         guests: row.guests,
+        waiting: row.waiting,
       },
     };
   }
+
   async findByUser(userId) {
     return this.#db
       .prepare(`${SELECT_WITH_EVENT} WHERE b.user_id = ? ORDER BY b.created_at DESC`)
@@ -134,8 +144,39 @@ export class SqliteBookingRepository {
       this.#db
         .prepare('UPDATE events SET available_seats = available_seats + ?, updated_at = ? WHERE id = ?')
         .run(booking.seats, now, booking.event_id);
+      this.#offerSeatsToWaitlist(booking.event_id, now);
     });
     return this.findById(id);
+  }
+
+  #offerSeatsToWaitlist(eventId, now) {
+    const event = this.#db.prepare('SELECT available_seats, starts_at FROM events WHERE id = ?').get(eventId);
+    if (!event || event.starts_at <= now) return;
+
+    let available = event.available_seats;
+    const queue = this.#db
+      .prepare("SELECT id, user_id, seats FROM waitlist WHERE event_id = ? AND status = 'waiting' ORDER BY id")
+      .all(eventId);
+    const expiresAt = new Date(Date.now() + this.#holdMinutes * 60_000).toISOString();
+
+    for (const entry of queue) {
+      if (available === 0) break;
+      if (entry.seats > available) continue;
+
+      this.#db
+        .prepare('UPDATE events SET available_seats = available_seats - ?, updated_at = ? WHERE id = ?')
+        .run(entry.seats, now, eventId);
+      const { lastInsertRowid } = this.#db
+        .prepare(
+          `INSERT INTO bookings (user_id, event_id, seats, status, expires_at, created_at, updated_at)
+           VALUES (?, ?, ?, 'pending', ?, ?, ?)`
+        )
+        .run(entry.user_id, eventId, entry.seats, expiresAt, now, now);
+      this.#db
+        .prepare("UPDATE waitlist SET status = 'offered', booking_id = ?, updated_at = ? WHERE id = ?")
+        .run(Number(lastInsertRowid), now, entry.id);
+      available -= entry.seats;
+    }
   }
 
   async expireStale() {

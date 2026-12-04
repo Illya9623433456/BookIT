@@ -40,7 +40,7 @@ describe('Guest list (admin)', () => {
     assert.equal(status, 200);
     assert.equal(body.event.id, event.id);
     assert.equal(body.event.availableSeats, 15);
-    assert.deepEqual(body.summary, { confirmedSeats: 3, pendingSeats: 2, guests: 2 });
+    assert.deepEqual(body.summary, { confirmedSeats: 3, pendingSeats: 2, guests: 2,  waiting: 0 });
 
     assert.deepEqual(body.bookings.map((b) => b.status), ['confirmed', 'pending', 'cancelled']);
     assert.equal(body.bookings[0].guest.name, 'Alice Guest');
@@ -52,6 +52,6 @@ describe('Guest list (admin)', () => {
     const event = await app.createEvent();
     const { body } = await guests(event.id);
     assert.deepEqual(body.bookings, []);
-    assert.deepEqual(body.summary, { confirmedSeats: 0, pendingSeats: 0, guests: 0 });
+    assert.deepEqual(body.summary, { confirmedSeats: 0, pendingSeats: 0, guests: 0, waiting: 0 });
   });
 });

@@ -103,6 +103,7 @@ const messages = {
       guests: 'Guest list',
       note: 'Organizer accounts manage events. Guests book seats from their own accounts.',
     },
+    waitlist: { join: 'Join the waiting list', leave: 'Leave waiting list', loginToJoin: 'Log in to join the waiting list', howTitle: 'Sold out – but seats often free up.', how: 'Join the waiting list. When someone cancels, we reserve the seats for you automatically – just confirm them within 10 minutes in My bookings.', position: { one: "You're #{position} in line for {count} seat", other: "You're #{position} in line for {count} seats" }, positionShort: { one: '#{position} in line · {count} seat', other: '#{position} in line · {count} seats' }, joined: "You're on the waiting list – #{position} in line.", left: 'You left the waiting list.', badge: 'Waiting list', fromBadge: 'From waiting list', autoNote: "We'll reserve your seats automatically when they free up.", heading: 'Waiting list', bookingsHeading: 'Bookings', leaveDialog: { title: 'Leave the waiting list?', message: 'You will lose your place in line for "{title}".', confirm: 'Leave', cancel: 'Stay in line', }, },
     auth: {
       login: {
         title: 'Good to see you again.',
@@ -229,6 +230,7 @@ const messages = {
         emptyText: 'Guests who reserve seats will show up here.',
         seats: { one: '{count} seat', other: '{count} seats' },
         bookedAt: 'booked {date}',
+        waiting: { one: '{count} person on the waiting list', other: '{count} people on the waiting list' },
       },
       draftSaved: 'Draft saved on this device.',
       draftRestored: 'Your saved draft was restored.',
@@ -372,6 +374,38 @@ const messages = {
       guests: 'Lista gości',
       note: 'Konto organizatora służy do zarządzania wydarzeniami. Goście rezerwują miejsca na własnych kontach.',
     },
+    waitlist: {
+      join: 'Zapisz się na listę oczekujących',
+      leave: 'Wypisz się z listy',
+      loginToJoin: 'Zaloguj się, aby zapisać się na listę',
+      howTitle: 'Wyprzedane – ale miejsca często się zwalniają.',
+      how: 'Zapisz się na listę oczekujących. Gdy ktoś anuluje, automatycznie zarezerwujemy dla Ciebie miejsca – wystarczy potwierdzić je w ciągu 10 minut w Moich rezerwacjach.',
+      position: {
+        one: 'Jesteś #{position} w kolejce po {count} miejsce',
+        few: 'Jesteś #{position} w kolejce po {count} miejsca',
+        many: 'Jesteś #{position} w kolejce po {count} miejsc',
+        other: 'Jesteś #{position} w kolejce po {count} miejsc',
+      },
+      positionShort: {
+        one: '#{position} w kolejce · {count} miejsce',
+        few: '#{position} w kolejce · {count} miejsca',
+        many: '#{position} w kolejce · {count} miejsc',
+        other: '#{position} w kolejce · {count} miejsc',
+      },
+      joined: 'Jesteś na liście oczekujących – #{position} w kolejce.',
+      left: 'Wypisano Cię z listy oczekujących.',
+      badge: 'Lista oczekujących',
+      fromBadge: 'Z listy oczekujących',
+      autoNote: 'Zarezerwujemy miejsca automatycznie, gdy się zwolnią.',
+      heading: 'Lista oczekujących',
+      bookingsHeading: 'Rezerwacje',
+      leaveDialog: {
+        title: 'Wypisać się z listy?',
+        message: 'Stracisz swoje miejsce w kolejce na „{title}”.',
+        confirm: 'Wypisz mnie',
+        cancel: 'Zostań w kolejce',
+      },
+    },
     auth: {
       login: {
         title: 'Miło Cię znowu widzieć.',
@@ -503,6 +537,12 @@ const messages = {
         emptyText: 'Tu pojawią się goście, którzy zarezerwują miejsca.',
         seats: { one: '{count} miejsce', few: '{count} miejsca', many: '{count} miejsc', other: '{count} miejsc' },
         bookedAt: 'rezerwacja {date}',
+        waiting: {
+          one: '{count} osoba na liście oczekujących',
+          few: '{count} osoby na liście oczekujących',
+          many: '{count} osób na liście oczekujących',
+          other: '{count} osoby na liście oczekujących',
+        },
       },
       draftSaved: 'Szkic zapisany na tym urządzeniu.',
       draftRestored: 'Przywrócono zapisany szkic.',
@@ -550,6 +590,10 @@ const messages = {
       'Organizer accounts cannot book seats. Use a regular account to make a booking.':
         'Konto organizatora nie może rezerwować miejsc. Użyj zwykłego konta.',
       'This is not your booking': 'To nie jest Twoja rezerwacja.',
+      'Seats are still available – book them directly': 'Miejsca są jeszcze dostępne – zarezerwuj je bezpośrednio.',
+      'You are already on the waiting list for this event': 'Jesteś już na liście oczekujących na to wydarzenie.',
+      'Organizer accounts cannot join a waiting list.': 'Konto organizatora nie może zapisać się na listę oczekujących.',
+      'Waiting list entry not found': 'Nie jesteś na liście oczekujących.',
       'Event not found': 'Nie znaleziono wydarzenia.',
       'Booking not found': 'Nie znaleziono rezerwacji.',
       'Validation failed': 'Sprawdź poprawność danych.',

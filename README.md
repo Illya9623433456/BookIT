@@ -17,6 +17,7 @@ Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** fronte
 
 ## Features
 
+- 🕒 Waiting list for sold-out events – freed seats are offered automatically to the next person in line (first-fit, in the same transaction)
 - 👥 Guest list per event for the organizer – bookings joined with users, seat summary calculated in SQL
 - 🔎 Browse events with search, category filters and pagination
 - 🛡️ Login rate limiting – 5 failed attempts per IP per 15 minutes, then `429 Too Many Requests` with `Retry-After`
@@ -66,6 +67,9 @@ The raw OpenAPI 3 spec is at `/api/openapi.json` (source: `src/docs/openapi.js`)
 | GET | `/api/bookings/me` | user | My bookings |
 | POST | `/api/bookings/:id/confirm` | owner | Confirm a pending booking |
 | POST | `/api/bookings/:id/cancel` | owner / admin | Cancel and release seats |
+| POST | `/api/events/:id/waitlist` | user | Join the waiting list `{ seats }` |
+| DELETE | `/api/events/:id/waitlist` | user | Leave the waiting list |
+| GET | `/api/waitlist/me` | user | My waiting list entries with position |
 
 ## Key decisions
 
@@ -94,6 +98,7 @@ The app is available at http://localhost:3000 (Swagger UI at http://localhost:30
 
     npm test
 
+| `tests/waitlist.test.js` | joining only when sold out, queue positions, duplicates (409), admin (403), seats offered automatically on cancel, first-fit, leaving (204/404), unconfirmed offer passes to the next person |
 `tests/guests.test.js` | guest list is admin-only (401/403), 404 for unknown events, JOIN with users, SQL summary of confirmed/pending seats |
 `tests/rateLimit.test.js` | failed logins are limited (429 + `Retry-After`), successful logins do not count, access returns after the window |
 22 API tests written with the built-in `node:test` runner – no extra dependencies.

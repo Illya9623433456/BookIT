@@ -36,9 +36,13 @@ function renderGuests({ event, summary, bookings }) {
     [event.availableSeats, t('admin.guests.free')],
     [summary.guests, t('admin.guests.people')],
   ];
+  const waitingHtml = summary.waiting
+    ? `<p class="guest-waiting">${GUESTS_ICON} ${t('admin.guests.waiting', { count: summary.waiting })}</p>`
+    : '';
   const statsHtml = `<div class="guest-stats">${stats
     .map(([value, label]) => `<div class="guest-stat"><strong>${value}</strong><span>${label}</span></div>`)
-    .join('')}</div>`;
+    .join('')}</div>${waitingHtml}`;
+    
 
   if (bookings.length === 0) {
     return `${statsHtml}

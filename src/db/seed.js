@@ -42,7 +42,7 @@ const SEAT_PATTERN = [2, 1, 3, 2, 4, 1, 2, 3];
 const guestEmail = (name) =>
   `${name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace('ł', 'l').toLowerCase().replace(' ', '.')}@bookit.local`;
 
-export async function seedDatabase({ userRepository, eventRepository, bookingRepository }, { admin }) {
+export async function seedDatabase({ userRepository, eventRepository, bookingRepository, waitlistRepository }, { admin }) {
   if (!(await userRepository.existsByEmail(admin.email))) {
     await userRepository.create({
       name: 'Admin',
@@ -57,7 +57,7 @@ export async function seedDatabase({ userRepository, eventRepository, bookingRep
 
   const passwordHash = await hashPassword(randomBytes(24).toString('hex'));
   const guests = [];
-    for (const name of SAMPLE_GUESTS) {
+  for (const name of SAMPLE_GUESTS) {
     const email = guestEmail(name);
     const existing = await userRepository.findByEmailWithPassword(email);
     guests.push(existing ?? (await userRepository.create({ name, email, passwordHash })));
@@ -76,6 +76,10 @@ export async function seedDatabase({ userRepository, eventRepository, bookingRep
       });
       await bookingRepository.confirm(booking.id);
       left -= seats;
+    }
+    if (booked === data.totalSeats) {
+      await waitlistRepository.join({ userId: guests[6].id, eventId: event.id, seats: 2 });
+      await waitlistRepository.join({ userId: guests[7].id, eventId: event.id, seats: 1 });
     }
   }
   console.log(`🎫 ${SAMPLE_EVENTS.length} sample events added`);

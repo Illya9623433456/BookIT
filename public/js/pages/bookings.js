@@ -38,10 +38,11 @@ function bookingActions(booking) {
 }
 
 function bookingItem(booking, index = 0) {
+  const fromWaitlist = booking.fromWaitlist ? `<span class="badge badge-waitlist">${t('waitlist.fromBadge')}</span>` : '';
   return `
     <article class="card booking-item ${isActive(booking) ? '' : 'inactive'}" style="--i: ${index}">
       <div class="booking-info">
-        <span class="badge badge-${booking.status}">${statusLabel(booking.status)}</span>
+        <div class="badge-row"><span class="badge badge-${booking.status}">${statusLabel(booking.status)}</span>${fromWaitlist}</div>
         <h3><a href="/event.html?id=${booking.event.id}">${escapeHtml(booking.event.title)}</a></h3>
         <p class="meta">${icon('calendar')} ${formatDate(booking.event.startsAt)}</p>
         <p class="meta">${icon('pin')} ${escapeHtml(booking.event.location)}</p>
@@ -51,33 +52,59 @@ function bookingItem(booking, index = 0) {
     </article>`;
 }
 
+function waitlistItem(entry, index = 0) {
+  return `
+    <article class="card booking-item waitlist-item" style="--i: ${index}">
+      <div class="booking-info">
+        <div class="badge-row"><span class="badge badge-waitlist">${t('waitlist.badge')}</span></div>
+        <h3><a href="/event.html?id=${entry.event.id}">${escapeHtml(entry.event.title)}</a></h3>
+        <p class="meta">${icon('calendar')} ${formatDate(entry.event.startsAt)}</p>
+        <p class="meta">${icon('pin')} ${escapeHtml(entry.event.location)}</p>
+        <p class="booking-ref">${t('waitlist.positionShort', { position: entry.position, count: entry.seats })}</p>
+      </div>
+      <div class="booking-side">
+        <p class="booking-note">${icon('users')} ${t('waitlist.autoNote')}</p>
+        <button class="btn btn-outline btn-block" data-leave="${entry.eventId}">${t('waitlist.leave')}</button>
+      </div>
+    </article>`;
+}
+
 function init() {
   const listEl = document.querySelector('#bookings');
   const filterButtons = document.querySelectorAll('[data-filter]');
   let bookings = [];
+  let waitlist = [];
   let filter = 'all';
 
   function render() {
     const visible = filter === 'upcoming' ? bookings.filter(isUpcoming) : bookings;
+    const waitlistHtml = waitlist.length
+      ? `<h2 class="list-heading">${t('waitlist.heading')}</h2>${waitlist.map(waitlistItem).join('')}
+         <h2 class="list-heading">${t('waitlist.bookingsHeading')}</h2>`
+      : '';
+    if (bookings.length === 0 && waitlist.length) {
+      listEl.innerHTML = waitlistHtml.replace(/<h2 class="list-heading">[^<]*<\/h2>$/, '');
+      return;
+    }
     if (bookings.length === 0) {
       listEl.innerHTML = emptyState({ title: t('bookings.emptyTitle'), text: t('bookings.emptyText') });
       return;
     }
     if (visible.length === 0) {
-      listEl.innerHTML = emptyState({
+      listEl.innerHTML = waitlistHtml + emptyState({
         title: t('bookings.noUpcomingTitle'),
         text: t('bookings.noUpcomingText'),
         iconName: 'calendar',
       });
       return;
     }
-    listEl.innerHTML = visible.map(bookingItem).join('');
+    listEl.innerHTML = waitlistHtml + visible.map(bookingItem).join('');
     tick();
   }
 
   async function load() {
     try {
-      bookings = await api('/bookings/me');
+      [bookings, waitlist] = await Promise.all([api('/bookings/me'), api('/waitlist/me')]);
       render();
     } catch (error) {
       listEl.innerHTML = emptyState({ title: t('bookings.loadError'), text: error.message, iconName: 'alert', actionHref: '' });
@@ -117,6 +144,28 @@ function init() {
   }
 
   listEl.addEventListener('click', async (e) => {
+    const leaveButton = e.target.closest('[data-leave]');
+    if (leaveButton) {
+      const entry = waitlist.find((w) => w.eventId === Number(leaveButton.dataset.leave));
+      const confirmed = await confirmDialog({
+        title: t('waitlist.leaveDialog.title'),
+        message: t('waitlist.leaveDialog.message', { title: entry?.event.title ?? '' }),
+        confirmLabel: t('waitlist.leaveDialog.confirm'),
+        cancelLabel: t('waitlist.leaveDialog.cancel'),
+      });
+      if (!confirmed) return;
+      await withLoading(leaveButton, async () => {
+        try {
+          await api(`/events/${leaveButton.dataset.leave}/waitlist`, { method: 'DELETE' });
+          toast(t('waitlist.left'));
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+        await load();
+      });
+      return;
+    }
+
     const button = e.target.closest('[data-action]');
     if (!button) return;
     const { action, id } = button.dataset;

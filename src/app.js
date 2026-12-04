@@ -5,12 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { SqliteEventRepository } from './repositories/SqliteEventRepository.js';
 import { SqliteUserRepository } from './repositories/SqliteUserRepository.js';
 import { SqliteBookingRepository } from './repositories/SqliteBookingRepository.js';
+import { SqliteWaitlistRepository } from './repositories/SqliteWaitlistRepository.js';
 import { EventService } from './services/EventService.js';
 import { AuthService } from './services/AuthService.js';
 import { BookingService } from './services/BookingService.js';
+import { WaitlistService } from './services/WaitlistService.js';
 import { EventController } from './controllers/EventController.js';
 import { AuthController } from './controllers/AuthController.js';
 import { BookingController } from './controllers/BookingController.js';
+import { WaitlistController } from './controllers/WaitlistController.js';
 import { createEventRouter } from './routes/eventRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createBookingRouter } from './routes/bookingRoutes.js';
@@ -25,15 +28,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export function createServices(db, config) {
   const eventRepository = new SqliteEventRepository(db);
   const userRepository = new SqliteUserRepository(db);
-  const bookingRepository = new SqliteBookingRepository(db);
+  const bookingRepository = new SqliteBookingRepository(db, { holdMinutes: config.bookingHoldMinutes });
+  const waitlistRepository = new SqliteWaitlistRepository(db);
 
   return {
     eventRepository,
     userRepository,
     bookingRepository,
+    waitlistRepository,
     eventService: new EventService(eventRepository),
     authService: new AuthService(userRepository, config),
     bookingService: new BookingService(bookingRepository, { holdMinutes: config.bookingHoldMinutes }),
+    waitlistService: new WaitlistService(waitlistRepository, bookingRepository),
   };
 }
 
@@ -65,10 +71,14 @@ export function createApp(services, { loginRateLimit = { windowMs: 15 * 60_000, 
   app.get('/api/openapi.json', (req, res) => res.json(openapiSpec));
   app.get('/api/docs', (req, res) => res.type('html').send(swaggerHtml));
 
-    const bookingController = new BookingController(services.bookingService);
+  const bookingController = new BookingController(services.bookingService);
+  const waitlistController = new WaitlistController(services.waitlistService);
 
   app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
   app.get('/api/events/:id/bookings', auth.requireAuth, auth.requireAdmin, bookingController.listForEvent);
+  app.post('/api/events/:id/waitlist', auth.requireAuth, waitlistController.join);
+  app.delete('/api/events/:id/waitlist', auth.requireAuth, waitlistController.leave);
+  app.get('/api/waitlist/me', auth.requireAuth, waitlistController.listMine);
   app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
   app.use('/api/bookings', createBookingRouter(bookingController, auth));
 

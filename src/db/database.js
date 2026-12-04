@@ -38,7 +38,20 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id);
   CREATE INDEX IF NOT EXISTS idx_bookings_pending ON bookings (status, expires_at);
-`;
+  
+  CREATE TABLE IF NOT EXISTS waitlist (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    event_id   INTEGER NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    seats      INTEGER NOT NULL CHECK (seats BETWEEN 1 AND 10),
+    status     TEXT    NOT NULL CHECK (status IN ('waiting', 'offered', 'left')),
+    booking_id INTEGER REFERENCES bookings (id) ON DELETE SET NULL,
+    created_at TEXT    NOT NULL,
+    updated_at TEXT    NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_waitlist_queue ON waitlist (event_id, status, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_one_per_user ON waitlist (user_id, event_id) WHERE status = 'waiting';
+  `;
 
 export function openDatabase(dbPath) {
   if (dbPath !== ':memory:') {

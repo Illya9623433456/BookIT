@@ -28,6 +28,7 @@ export const openapiSpec = {
     { name: 'Auth', description: 'Register, log in, current user' },
     { name: 'Events', description: 'Public list and details; create / edit / delete for admins' },
     { name: 'Bookings', description: 'Reserve, confirm and cancel seats (logged-in users)' },
+    { name: 'Waiting list', description: 'Queue for sold-out events – freed seats are offered automatically' },
   ],
 
   paths: {
@@ -53,6 +54,48 @@ export const openapiSpec = {
           401: error('Not logged in'),
           403: error('Admins only'),
           404: error('Event not found'),
+        },
+      },
+    },
+
+    '/events/{id}/waitlist': {
+      parameters: [idParam('Event')],
+      post: {
+        tags: ['Waiting list'],
+        summary: 'Join the waiting list of a sold-out event',
+        description:
+          'Only possible when there are not enough free seats. When seats are released (cancel or expiry), ' +
+          'the first person in the queue whose request fits gets a pending booking automatically, in the same transaction.',
+        security: secured,
+        requestBody: { required: true, content: json(ref('WaitlistInput'), { seats: 2 }) },
+        responses: {
+          201: { description: 'You are in the queue', content: json(ref('WaitlistEntry')) },
+          400: error('Validation failed'),
+          401: error('Not logged in'),
+          403: error('Admins cannot join'),
+          404: error('Event not found'),
+          409: error('Seats are still available, the event has started, or you are already waiting'),
+        },
+      },
+      delete: {
+        tags: ['Waiting list'],
+        summary: 'Leave the waiting list',
+        security: secured,
+        responses: {
+          204: { description: 'Removed from the queue' },
+          401: error('Not logged in'),
+          404: error('You are not on the waiting list'),
+        },
+      },
+    },
+    '/waitlist/me': {
+      get: {
+        tags: ['Waiting list'],
+        summary: 'My waiting list entries',
+        security: secured,
+        responses: {
+          200: { description: 'Events you are waiting for, with your position in the queue', content: json({ type: 'array', items: ref('WaitlistEntry') }) },
+          401: error('Not logged in'),
         },
       },
     },
@@ -341,7 +384,7 @@ export const openapiSpec = {
           seats: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
         },
       },
-            GuestList: {
+      GuestList: {
         type: 'object',
         properties: {
           event: {
@@ -360,6 +403,7 @@ export const openapiSpec = {
               confirmedSeats: { type: 'integer', example: 32 },
               pendingSeats: { type: 'integer', example: 4 },
               guests: { type: 'integer', example: 8 },
+              waiting: { type: 'integer', example: 2 },
             },
           },
           bookings: {
@@ -379,6 +423,31 @@ export const openapiSpec = {
           },
         },
       },
+            WaitlistInput: {
+        type: 'object',
+        properties: { seats: { type: 'integer', minimum: 1, maximum: 10, default: 1 } },
+      },
+      WaitlistEntry: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer' },
+          eventId: { type: 'integer' },
+          seats: { type: 'integer', example: 2 },
+          status: { type: 'string', enum: ['waiting', 'offered', 'left'] },
+          position: { type: 'integer', example: 1, description: 'Place in the queue (1 = next)' },
+          createdAt: { type: 'string', format: 'date-time' },
+          event: {
+            type: 'object',
+            properties: {
+              id: { type: 'integer' },
+              title: { type: 'string' },
+              category: { type: 'string' },
+              location: { type: 'string' },
+              startsAt: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
       Booking: {
         type: 'object',
         properties: {
@@ -388,6 +457,7 @@ export const openapiSpec = {
           seats: { type: 'integer', example: 2 },
           status: { type: 'string', enum: ['pending', 'confirmed', 'cancelled', 'expired'] },
           expiresAt: { type: 'string', format: 'date-time', nullable: true, description: 'Deadline to confirm a pending booking' },
+          fromWaitlist: { type: 'boolean', description: 'Created automatically from the waiting list' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
           event: {
