@@ -65,9 +65,12 @@ export function createApp(services, { loginRateLimit = { windowMs: 15 * 60_000, 
   app.get('/api/openapi.json', (req, res) => res.json(openapiSpec));
   app.get('/api/docs', (req, res) => res.type('html').send(swaggerHtml));
 
+    const bookingController = new BookingController(services.bookingService);
+
   app.use('/api/auth', createAuthRouter(new AuthController(services.authService), auth));
+  app.get('/api/events/:id/bookings', auth.requireAuth, auth.requireAdmin, bookingController.listForEvent);
   app.use('/api/events', createEventRouter(new EventController(services.eventService), auth));
-  app.use('/api/bookings', createBookingRouter(new BookingController(services.bookingService), auth));
+  app.use('/api/bookings', createBookingRouter(bookingController, auth));
 
   app.use('/api', apiNotFound);
   app.use(errorHandler);

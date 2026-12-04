@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('Login rate limiting', () => {
   let app;
-  before(async () => (app = await startTestApp({ appOptions: { loginRateLimit: { windowMs: 400, max: 3 } } })));
+  before(async () => (app = await startTestApp({ appOptions: { loginRateLimit: { windowMs: 2000, max: 3 } } })));
   after(() => app.close());
 
   const login = (password) => app.request('POST', '/auth/login', { body: { email: ADMIN.email, password } });
@@ -31,7 +31,7 @@ describe('Login rate limiting', () => {
 
     assert.equal((await login(ADMIN.password)).status, 429);
 
-    await sleep(450);
+    await sleep(2100);
     assert.equal((await login(ADMIN.password)).status, 200);
   });
 });

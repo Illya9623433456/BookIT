@@ -25,6 +25,23 @@ const SAMPLE_EVENTS = [
   { title: 'City Run 10K', category: 'sport', location: 'Gdańsk, Old Town', startsAt: inDays(20, 9), totalSeats: 500, booked: 120, description: 'A 10 km run through the historic city centre. Medal and water stations included.' },
 ];
 
+
+const SAMPLE_GUESTS = [
+  'Anna Kowalska',
+  'Piotr Nowak',
+  'Kasia Wiśniewska',
+  'Tomek Wójcik',
+  'Ola Kamińska',
+  'Michał Lewandowski',
+  'Zuzia Zielińska',
+  'Kuba Szymański',
+];
+
+const SEAT_PATTERN = [2, 1, 3, 2, 4, 1, 2, 3];
+
+const guestEmail = (name) =>
+  `${name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace('ł', 'l').toLowerCase().replace(' ', '.')}@bookit.local`;
+
 export async function seedDatabase({ userRepository, eventRepository, bookingRepository }, { admin }) {
   if (!(await userRepository.existsByEmail(admin.email))) {
     await userRepository.create({
@@ -35,23 +52,30 @@ export async function seedDatabase({ userRepository, eventRepository, bookingRep
     });
     console.log(`👤 Admin account created: ${admin.email}`);
   }
-  if ((await eventRepository.count()) > 0) return;
-  const guests = await userRepository.create({
-    name: 'Sample guests',
-    email: 'sample-guests@bookit.local',
-    passwordHash: await hashPassword(randomBytes(24).toString('hex')),
-  });
 
+  if ((await eventRepository.count()) > 0) return;
+
+  const passwordHash = await hashPassword(randomBytes(24).toString('hex'));
+  const guests = [];
+    for (const name of SAMPLE_GUESTS) {
+    const email = guestEmail(name);
+    const existing = await userRepository.findByEmailWithPassword(email);
+    guests.push(existing ?? (await userRepository.create({ name, email, passwordHash })));
+  }
+
+  let turn = 0;
   for (const { booked, ...data } of SAMPLE_EVENTS) {
     const event = await eventRepository.create(data);
-    for (let left = booked; left > 0; left -= 10) {
+    for (let left = booked; left > 0; turn += 1) {
+      const seats = Math.min(SEAT_PATTERN[turn % SEAT_PATTERN.length], left);
       const booking = await bookingRepository.reserve({
-        userId: guests.id,
+        userId: guests[turn % guests.length].id,
         eventId: event.id,
-        seats: Math.min(10, left),
+        seats,
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       });
       await bookingRepository.confirm(booking.id);
+      left -= seats;
     }
   }
   console.log(`🎫 ${SAMPLE_EVENTS.length} sample events added`);

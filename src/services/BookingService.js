@@ -31,6 +31,15 @@ export class BookingService {
     return this.bookingRepository.findByUser(user.id);
   }
 
+  async listForEvent(eventId) {
+    const id = Number(eventId);
+    if (!Number.isInteger(id) || id < 1) throw new NotFoundError('Event');
+    await this.bookingRepository.expireStale();
+    const overview = await this.bookingRepository.summaryForEvent(id);
+    if (!overview) throw new NotFoundError('Event');
+    return { ...overview, bookings: await this.bookingRepository.findByEvent(id) };
+  }
+
   async confirm(user, bookingId) {
     await this.bookingRepository.expireStale();
     const booking = await this.#getOwned(user, bookingId);

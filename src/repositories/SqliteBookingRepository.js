@@ -35,6 +35,55 @@ export class SqliteBookingRepository {
   async findById(id) {
     return toBooking(this.#db.prepare(`${SELECT_WITH_EVENT} WHERE b.id = ?`).get(id)) ?? null;
   }
+    async findByEvent(eventId) {
+    return this.#db
+      .prepare(
+        `SELECT b.id, b.seats, b.status, b.expires_at, b.created_at, b.updated_at,
+                u.id AS guest_id, u.name AS guest_name, u.email AS guest_email
+         FROM bookings b JOIN users u ON u.id = b.user_id
+         WHERE b.event_id = ?
+         ORDER BY CASE b.status WHEN 'confirmed' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, b.created_at DESC`
+      )
+      .all(eventId)
+      .map((row) => ({
+        id: row.id,
+        seats: row.seats,
+        status: row.status,
+        expiresAt: row.expires_at,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        guest: { id: row.guest_id, name: row.guest_name, email: row.guest_email },
+      }));
+  }
+
+  async summaryForEvent(eventId) {
+    const row = this.#db
+      .prepare(
+        `SELECT e.id, e.title, e.starts_at, e.total_seats, e.available_seats,
+                COALESCE(SUM(CASE WHEN b.status = 'confirmed' THEN b.seats END), 0) AS confirmed_seats,
+                COALESCE(SUM(CASE WHEN b.status = 'pending' THEN b.seats END), 0) AS pending_seats,
+                COUNT(DISTINCT CASE WHEN b.status IN ('pending', 'confirmed') THEN b.user_id END) AS guests
+         FROM events e LEFT JOIN bookings b ON b.event_id = e.id
+         WHERE e.id = ?
+         GROUP BY e.id`
+      )
+      .get(eventId);
+    if (!row) return null;
+    return {
+      event: {
+        id: row.id,
+        title: row.title,
+        startsAt: row.starts_at,
+        totalSeats: row.total_seats,
+        availableSeats: row.available_seats,
+      },
+      summary: {
+        confirmedSeats: row.confirmed_seats,
+        pendingSeats: row.pending_seats,
+        guests: row.guests,
+      },
+    };
+  }
   async findByUser(userId) {
     return this.#db
       .prepare(`${SELECT_WITH_EVENT} WHERE b.user_id = ? ORDER BY b.created_at DESC`)

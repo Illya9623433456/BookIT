@@ -12,6 +12,10 @@ export class BookingController {
     res.json(await this.bookingService.listMine(req.user));
   };
 
+  listForEvent = async (req, res) => {
+    res.json(await this.bookingService.listForEvent(req.params.id));
+  };
+
   confirm = async (req, res) => {
     res.json(await this.bookingService.confirm(req.user, req.params.id));
   };

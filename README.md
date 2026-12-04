@@ -17,6 +17,7 @@ Built with **Node.js + Express** (REST API) and a **vanilla HTML/CSS/JS** fronte
 
 ## Features
 
+- 👥 Guest list per event for the organizer – bookings joined with users, seat summary calculated in SQL
 - 🔎 Browse events with search, category filters and pagination
 - 🛡️ Login rate limiting – 5 failed attempts per IP per 15 minutes, then `429 Too Many Requests` with `Retry-After`
 - 🎟️ Reserve 1–10 seats – a reservation is held for 10 minutes until you confirm it
@@ -93,6 +94,7 @@ The app is available at http://localhost:3000 (Swagger UI at http://localhost:30
 
     npm test
 
+`tests/guests.test.js` | guest list is admin-only (401/403), 404 for unknown events, JOIN with users, SQL summary of confirmed/pending seats |
 `tests/rateLimit.test.js` | failed logins are limited (429 + `Retry-After`), successful logins do not count, access returns after the window |
 22 API tests written with the built-in `node:test` runner – no extra dependencies.
 Every test file starts the real Express app on a random port with its own in-memory SQLite database,

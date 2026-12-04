@@ -39,6 +39,24 @@ export const openapiSpec = {
       },
     },
 
+    '/events/{id}/bookings': {
+      parameters: [idParam('Event')],
+      get: {
+        tags: ['Events'],
+        summary: 'Guest list of an event (admin)',
+        description:
+          'All bookings of the event joined with the guest (name, email): confirmed first, then pending, then cancelled/expired. ' +
+          'The summary is calculated in SQL with SUM / COUNT DISTINCT.',
+        security: secured,
+        responses: {
+          200: { description: 'Event, summary and bookings', content: json(ref('GuestList')) },
+          401: error('Not logged in'),
+          403: error('Admins only'),
+          404: error('Event not found'),
+        },
+      },
+    },
+
     '/auth/register': {
       post: {
         tags: ['Auth'],
@@ -321,6 +339,44 @@ export const openapiSpec = {
         properties: {
           eventId: { type: 'integer', minimum: 1 },
           seats: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
+        },
+      },
+            GuestList: {
+        type: 'object',
+        properties: {
+          event: {
+            type: 'object',
+            properties: {
+              id: { type: 'integer' },
+              title: { type: 'string' },
+              startsAt: { type: 'string', format: 'date-time' },
+              totalSeats: { type: 'integer' },
+              availableSeats: { type: 'integer' },
+            },
+          },
+          summary: {
+            type: 'object',
+            properties: {
+              confirmedSeats: { type: 'integer', example: 32 },
+              pendingSeats: { type: 'integer', example: 4 },
+              guests: { type: 'integer', example: 8 },
+            },
+          },
+          bookings: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'integer' },
+                seats: { type: 'integer' },
+                status: { type: 'string', enum: ['pending', 'confirmed', 'cancelled', 'expired'] },
+                expiresAt: { type: 'string', format: 'date-time', nullable: true },
+                createdAt: { type: 'string', format: 'date-time' },
+                updatedAt: { type: 'string', format: 'date-time' },
+                guest: ref('User'),
+              },
+            },
+          },
         },
       },
       Booking: {

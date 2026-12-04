@@ -34,6 +34,7 @@ function organizerBox(event) {
       <div class="seats ${event.availableSeats === 0 ? 'low' : ''}"><div class="seats-bar"><span style="width: ${percent}%"></span></div></div>
       <hr class="divider" />
       <a class="btn btn-primary btn-block" href="/admin.html?edit=${event.id}">${icon('grid')} ${t('organizer.edit')}</a>
+      <a class="btn btn-outline btn-block organizer-guests" href="/admin.html?guests=${event.id}">${icon('users')} ${t('organizer.guests')}</a>
       <p class="hold-sub">${t('organizer.note')}</p>
     </aside>`;
 }
